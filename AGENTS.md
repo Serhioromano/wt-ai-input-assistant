@@ -12,7 +12,7 @@ The project owner is a Russian-speaking user; conversation and UI are in Russian
 
 - DeepSeek API only, a single provider, no provider abstractions or layers.
 - Model is pinned: `deepseek-flash` (`background.js`, `MODEL`). Verified against DeepSeek docs: `POST https://api.deepseek.com/chat/completions`, parameter `reasoning_effort` ∈ `none | low | high | max` (`none` disables thinking).
-- No bundler, no npm dependencies. Extension files live in the repository root; Chrome loads the folder unpacked.
+- No bundler, no npm dependencies. Extension files live in `Source/`; Chrome loads that folder unpacked. Repo root holds only docs and `package.json`.
 - Content scripts are classic scripts (not ES modules), loaded in order `templates.js`, `prompt.js`, `adapters.js`, `content.js`. For Node tests each file ends with `if (typeof module !== 'undefined') module.exports = ...`.
 - API requests go only from `background.js` (service worker): in MV3 cross-origin fetch from a content script is blocked; the key stays invisible to the page.
 - Key and settings live only in `chrome.storage.local`.
@@ -22,15 +22,15 @@ The project owner is a Russian-speaking user; conversation and UI are in Russian
 
 | File | Purpose |
 |---|---|
-| `manifest.json` | MV3: `storage` permission, `https://api.deepseek.com/*` host permission, content_scripts for both hosts, `options_ui`, action → open options. No icons. |
-| `background.js` | `chrome.runtime.onMessage`: `complete` {system, user, effort} → fetch DeepSeek (temperature 0.3, max_tokens 1000, stream false, `reasoning_effort`, 60s timeout via `AbortSignal.timeout`) → `{ok, text}` / `{ok:false, error}`. Error codes: `NO_KEY`, `API <status>: ...`, `EMPTY_RESPONSE`. Also handles `open-options` and action click → `openOptionsPage()`. |
-| `options.html/js` | API key (save + "Check key" via `complete` with effort `none`). Template management: shared `globalInstruction` field, template rows (label, instruction, depth `none/low/high/max`), add/delete/save/reset. |
-| `templates.js` | `EFFORTS`, `TEMPLATES` (4 built-ins: `fix`, `edit`, `rewrite`, `rethink`), `DEFAULT_GLOBAL_INSTRUCTION` (owner's text: polite/formal/concise, no AI clichés, paragraphs/lists/bold, no greetings or sign-offs, spelling/grammar), `normalizeTemplates(raw)`, `normalizeGlobalInstruction(raw)`. |
-| `prompt.js` | `formatContext(messages, limit=6000)` — recent messages labelled `Я:` / `Собеседник:`, truncated from the end by characters; `buildMessages(template, draft, context, globalInstruction, translateToEnglish)` → `{system, user}`. Empty draft → "write a reply to the last message". |
-| `adapters.js` | `WhatsAppAdapter` / `TelegramAdapter`: `findComposer`, `getDraft`, `setDraft` (focus + select all + `document.execCommand('insertText')`, fallback textContent + InputEvent), `getContext` (last 15 messages). `ADAPTER` selected by `location.hostname`. **All fragile selectors live only here.** |
-| `content.js` | UI: `#aia-btn` button and `#aia-panel` panel appended to `document.body`; `MutationObserver` + resize/scroll + `setInterval(1000)` call `ensureButton()`; button is a fixed overlay positioned above the composer (`rect.top - 36`); panel positioned next to the button; state handling; error handling; translation checkbox; `details.aia-debug` with the exact request; version label `vX.Y.Z` at the bottom of the panel. |
-| `content.css` | Full isolation from messenger CSS: `all: initial` on `#aia-btn`/`#aia-panel`, `color-scheme: light`, explicit background/color/font for every element including `select option` and `textarea::placeholder`. |
-| `test/prompt.test.js` | `node --test test/` — 12 tests: templates, normalization, prompt, context, empty draft, translate flag. |
+| `Source/manifest.json` | MV3: `storage` permission, `https://api.deepseek.com/*` host permission, content_scripts for both hosts, `options_ui`, action → open options. No icons. |
+| `Source/background.js` | `chrome.runtime.onMessage`: `complete` {system, user, effort} → fetch DeepSeek (temperature 0.3, max_tokens 1000, stream false, `reasoning_effort`, 60s timeout via `AbortSignal.timeout`) → `{ok, text}` / `{ok:false, error}`. Error codes: `NO_KEY`, `API <status>: ...`, `EMPTY_RESPONSE`. Also handles `open-options` and action click → `openOptionsPage()`. |
+| `Source/options.html/js` | API key (save + "Check key" via `complete` with effort `none`). Template management: shared `globalInstruction` field, template rows (label, instruction, depth `none/low/high/max`), add/delete/save/reset. |
+| `Source/templates.js` | `EFFORTS`, `TEMPLATES` (4 built-ins: `fix`, `edit`, `rewrite`, `rethink`), `DEFAULT_GLOBAL_INSTRUCTION` (owner's text: polite/formal/concise, no AI clichés, paragraphs/lists/bold, no greetings or sign-offs, spelling/grammar), `normalizeTemplates(raw)`, `normalizeGlobalInstruction(raw)`. |
+| `Source/prompt.js` | `formatContext(messages, limit=6000)` — recent messages labelled `Я:` / `Собеседник:`, truncated from the end by characters; `buildMessages(template, draft, context, globalInstruction, translateToEnglish)` → `{system, user}`. Empty draft → "write a reply to the last message". |
+| `Source/adapters.js` | `WhatsAppAdapter` / `TelegramAdapter`: `findComposer`, `getDraft`, `setDraft` (focus + select all + `document.execCommand('insertText')`, fallback textContent + InputEvent), `getContext` (last 15 messages). `ADAPTER` selected by `location.hostname`. **All fragile selectors live only here.** |
+| `Source/content.js` | UI: `#aia-btn` button and `#aia-panel` panel appended to `document.body`; `MutationObserver` + resize/scroll + `setInterval(1000)` call `ensureButton()`; button is a fixed overlay positioned above the composer (`rect.top - 36`); panel positioned next to the button; state handling; error handling; translation checkbox; `details.aia-debug` with the exact request; version label `vX.Y.Z` at the bottom of the panel. |
+| `Source/content.css` | Full isolation from messenger CSS: `all: initial` on `#aia-btn`/`#aia-panel`, `color-scheme: light`, explicit background/color/font for every element including `select option` and `textarea::placeholder`. |
+| `Source/test/prompt.test.js` | `node --test Source/test/` — 12 tests: templates, normalization, prompt, context, empty draft, translate flag. |
 | `README.md` | User-facing guide: install, settings, usage. |
 
 ## Data flow
@@ -64,7 +64,7 @@ Storage survives extension reload/update; it is only lost when the extension is 
 
 ## Verification and testing
 
-- `npm test` or `node --test test/` (Node 18+, owner has Node 26). Syntax check: `node --check <file>`, JSON: `node -e "JSON.parse(...)"`.
+- `npm test` or `node --test Source/test/` (Node 18+, owner has Node 26). Syntax check: `node --check <file>`, JSON: `node -e "JSON.parse(...)"`.
 - Manual checks happen only in the owner's Chrome: `chrome://extensions` → "Reload" → refresh the messenger tab/PWA window → AI button → bottom of the panel shows `vX.Y.Z`.
 - Manual checklist: key / "Check key"; all 4 templates; empty draft → reply to last message; translate checkbox; context visible in "Show request to model"; "Insert into field" does not send; Ctrl+Z undoes; 1:1 chat and group; errors (bad key, no network) keep the draft; switching chats; WhatsApp dark theme.
 
