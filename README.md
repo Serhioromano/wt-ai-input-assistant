@@ -7,7 +7,7 @@ Requires a DeepSeek API key. No other providers are supported.
 ## Installation
 
 1. Open `chrome://extensions` and enable Developer mode.
-2. Click "Load unpacked" and select the `Source` folder of this repository.
+2. Click "Load unpacked" and select the `src` folder of this repository.
 3. Click the extension icon (or "Details → Extension options").
 4. Paste your DeepSeek API key and click "Check key". The key is stored only in your browser.
 5. If WhatsApp or Telegram is installed as a Chrome app: `chrome://extensions` → AI Input Assistant → "Details" → "Site access" → allow `web.whatsapp.com` and `web.telegram.org`.
@@ -33,7 +33,7 @@ Want to see exactly what is sent to the model? Expand "Show request to model" at
 
 - **AI button disappeared** — refresh the messenger window after reloading the extension.
 - **Panel says "The extension was updated"** — press F5 in the messenger window.
-- **Request preview shows no chat context** — the messenger changed its markup; selectors in `Source/adapters.js` need updating.
+- **Request preview shows no chat context** — the messenger changed its markup; selectors in `src/adapters.js` need updating.
 - **Version label** at the bottom of the panel (`v0.3.1` etc.) shows which version of the extension is loaded.
 
 ## Limitations
@@ -44,5 +44,5 @@ Want to see exactly what is sent to the model? Expand "Show request to model" at
 
 ## For developers
 
-- `npm test` (or `node --test Source/test/`) — prompt-building tests, Node 18+.
+- `npm test` (or `node --test src/test/`) — prompt-building tests, Node 18+.
 - File map and architecture decisions — see `AGENTS.md`.
