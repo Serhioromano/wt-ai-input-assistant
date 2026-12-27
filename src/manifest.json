@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AI Input Assistant",
-  "version": "0.4.3",
-  "description": "AI-ассистент ввода для WhatsApp Web и Telegram Web (DeepSeek).",
+  "version": "0.5.0",
+  "description": "AI-ассистент ввода для WhatsApp Web, Telegram Web и YouTube (DeepSeek).",
   "permissions": ["storage"],
   "host_permissions": ["https://api.deepseek.com/*"],
   "background": { "service_worker": "background.js" },
@@ -10,7 +10,7 @@
   "action": { "default_title": "AI Input Assistant — настройки" },
   "content_scripts": [
     {
-      "matches": ["https://web.whatsapp.com/*", "https://web.telegram.org/*"],
+      "matches": ["https://web.whatsapp.com/*", "https://web.telegram.org/*", "https://www.youtube.com/*"],
       "js": ["templates.js", "prompt.js", "adapters.js", "content.js"],
       "css": ["content.css"],
       "run_at": "document_idle"

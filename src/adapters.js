@@ -108,5 +108,60 @@ const TelegramAdapter = {
   }
 };
 
+// --- YouTube (комментарии под видео и в окне уведомлений) ---
+
+function visibleAll(selectors) {
+  const out = [];
+  for (const sel of selectors) {
+    for (const el of document.querySelectorAll(sel)) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && !out.includes(el)) out.push(el);
+    }
+  }
+  return out;
+}
+
+const YouTubeAdapter = {
+  _composer: null,
+
+  findComposer() {
+    const els = visibleAll([
+      'ytd-commentbox #contenteditable-root',
+      'ytd-commentbox div[contenteditable="true"]',
+      'ytd-comment-dialog-renderer #contenteditable-root',
+      'ytd-comment-simplebox-renderer div[contenteditable="true"]',
+      'div[contenteditable="true"][role="textbox"]',
+      'div[contenteditable="true"]'
+    ]).filter((el) => !el.isContentEditable || el.closest('ytd-commentbox, ytd-comment-dialog-renderer, ytd-comment-simplebox-renderer') || el.getAttribute('role') === 'textbox');
+    let composer = els.find((el) => el.contains(document.activeElement));
+    if (!composer) composer = els[els.length - 1] || null;
+    this._composer = composer;
+    return composer;
+  },
+
+  getDraft: readDraft,
+  setDraft: insertDraft,
+
+  getContext() {
+    const comp = this._composer || this.findComposer();
+    let scope = comp && comp.closest(
+      'ytd-comment-thread-renderer, ytd-notification-renderer, ytd-comment-renderer, ytd-comment-view-model, tp-yt-paper-dialog, ytd-multi-page-menu-renderer'
+    );
+    if (!scope) scope = document;
+    const els = scope.querySelectorAll('#content-text, .content-text');
+    const out = [];
+    for (const el of els) {
+      if (el.closest('ytd-commentbox, ytd-comment-dialog-renderer, ytd-comment-simplebox-renderer')) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const text = (el.innerText || '').trim();
+      if (!text) continue;
+      out.push({ role: 'them', text });
+    }
+    return out.slice(-MAX_CONTEXT_MESSAGES);
+  }
+};
+
 const IS_WHATSAPP = location.hostname === 'web.whatsapp.com';
-const ADAPTER = IS_WHATSAPP ? WhatsAppAdapter : TelegramAdapter;
+const IS_YOUTUBE = location.hostname.endsWith('youtube.com');
+const ADAPTER = IS_WHATSAPP ? WhatsAppAdapter : IS_YOUTUBE ? YouTubeAdapter : TelegramAdapter;

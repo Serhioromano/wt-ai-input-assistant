@@ -4,7 +4,7 @@ Quick reference for an agent continuing work on this repository. Read this first
 
 ## What it is
 
-A Chrome extension (Manifest V3) for WhatsApp Web (`web.whatsapp.com`) and Telegram Web (`web.telegram.org`). It adds an **AI** button near the message composer; clicking it opens a floating panel: template selector, draft textarea, "Translate to English" checkbox, "Process" button → DeepSeek API → result appears in the textarea → "Insert into field" puts it into the messenger composer. Sending is always done by the user — the extension never presses Send.
+A Chrome extension (Manifest V3) for WhatsApp Web (`web.whatsapp.com`), Telegram Web (`web.telegram.org`) and YouTube (`www.youtube.com`: comments under a video and inline reply in the notifications popup). It adds an **AI** button near the message composer; clicking it opens a floating panel: template selector, draft textarea, "Translate to English" checkbox, "Process" button → DeepSeek API → result appears in the textarea → "Insert into field" puts it into the messenger composer. Sending is always done by the user — the extension never presses Send.
 
 The project owner is a Russian-speaking user; conversation and UI are in Russian. He enters his DeepSeek API key himself in the options page.
 
@@ -16,18 +16,18 @@ The project owner is a Russian-speaking user; conversation and UI are in Russian
 - Content scripts are classic scripts (not ES modules), loaded in order `templates.js`, `prompt.js`, `adapters.js`, `content.js`. For Node tests each file ends with `if (typeof module !== 'undefined') module.exports = ...`.
 - API requests go only from `background.js` (service worker): in MV3 cross-origin fetch from a content script is blocked; the key stays invisible to the page.
 - Key and settings live only in `chrome.storage.local`.
-- Bump `"version"` in `manifest.json` on every change (the user identifies the loaded version via the label in the panel; current version 0.4.3).
+- Bump `"version"` in `manifest.json` on every change (the user identifies the loaded version via the label in the panel; current version 0.5.0).
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `src/manifest.json` | MV3: `storage` permission, `https://api.deepseek.com/*` host permission, content_scripts for both hosts, `options_ui`, action → open options. No icons. |
+| `src/manifest.json` | MV3: `storage` permission, `https://api.deepseek.com/*` host permission, content_scripts for WhatsApp, Telegram and YouTube (`https://www.youtube.com/*`), `options_ui`, action → open options. No icons. |
 | `src/background.js` | `chrome.runtime.onMessage`: `complete` {system, user, effort} → fetch DeepSeek (temperature 0.3, max_tokens 16384 — reasoning tokens count toward it; 1000 exhausted by thinking left content empty; stream false, `reasoning_effort`, 60s timeout via `AbortSignal.timeout`) → `{ok, text}` / `{ok:false, error}`. Error codes: `NO_KEY`, `API <status>: ...`, `EMPTY_RESPONSE`. Also handles `open-options` and action click → `openOptionsPage()`. |
 | `src/options.html/js` | API key (save + "Check key" via `complete` with effort `none`). Template management: shared `globalInstruction` field, template rows (label, instruction, depth `none/low/high/max`), add/delete/save/reset. |
 | `src/templates.js` | `EFFORTS`, `TEMPLATES` (3 built-ins, all effort `low`: `personal` «Личная переписка» — conversational/friendly; `work-formal` «Деловой канцелярский» — formal bureaucratic; `work-plain` «Деловой неканцелярский» — plain neutral business style without bureaucratic clichés), `DEFAULT_GLOBAL_INSTRUCTION` (owner's text: rewrite clearly preserving facts/intent, calm polite tone, no padding, paragraphs/lists/bold, no greetings or sign-offs, spelling/grammar, output only rewritten text), `normalizeTemplates(raw)`, `normalizeGlobalInstruction(raw)`. |
 | `src/prompt.js` | `formatContext(messages, limit=6000)` — recent messages labelled `Я:` / `Собеседник:`, truncated from the end by characters; `buildMessages(template, draft, context, globalInstruction, translateToEnglish)` → `{system, user}`. Empty draft → "write a reply to the last message". |
-| `src/adapters.js` | `WhatsAppAdapter` / `TelegramAdapter`: `findComposer`, `getDraft`, `setDraft` (focus + select all + `document.execCommand('insertText')`, fallback textContent + InputEvent), `getContext` (last 15 messages). `ADAPTER` selected by `location.hostname`. **All fragile selectors live only here.** |
+| `src/adapters.js` | `WhatsAppAdapter` / `TelegramAdapter` / `YouTubeAdapter`: `findComposer`, `getDraft`, `setDraft` (focus + select all + `document.execCommand('insertText')`, fallback textContent + InputEvent), `getContext` (last 15 messages). `ADAPTER` selected by `location.hostname`. **All fragile selectors live only here.** |
 | `src/content.js` | UI: `#aia-btn` button and `#aia-panel` panel appended to `document.body`; `MutationObserver` + resize/scroll + `setInterval(1000)` call `ensureButton()`; button is a fixed overlay positioned above the composer (`rect.top - 36`); panel positioned next to the button; state handling; error handling; translation checkbox; `details.aia-debug` with the exact request; version label `vX.Y.Z` at the bottom of the panel. |
 | `src/content.css` | Full isolation from messenger CSS: `all: initial` on `#aia-btn`/`#aia-panel`, `color-scheme: light`, explicit background/color/font for every element including `select option` and `textarea::placeholder`. |
 | `src/test/prompt.test.js` | `node --test src/test/` — 12 tests: templates, normalization, prompt, context, empty draft, translate flag. |
@@ -58,6 +58,7 @@ Storage survives extension reload/update; it is only lost when the extension is 
 - **Chat context** — heuristics, not verified across all messenger builds:
   - WhatsApp: `#main div[data-id]` (leaf nodes only), text — last `span.selectable-text` inside; role — `.message-out`/`.message-in` if present, else geometry (`whatsAppRole`: bubble closer to right edge of `#main` = `me`; 2026 WhatsApp Web removed message-in/out classes). Fallback `#main div.message-in, #main div.message-out`. Composer — `#main footer div[contenteditable="true"][data-lexical-editor="true"]`, fallbacks `#main footer div[contenteditable="true"]`, `footer div[contenteditable="true"]`.
   - Telegram (Web A/K): composer — `.input-message-input[contenteditable="true"]`, `#editable-message-text`, `.message-input[contenteditable="true"]`, `div[contenteditable="true"][data-placeholder]`; messages — `.message-list-item, .Message, .bubble`, role by `.own`/`.is-out`, text from `.text-content, .message-text, .translatable-message, .message`. The owner's Telegram version is not confirmed — if context breaks, ask for the URL (`/a/` or `/k/`) and the composer/message DOM.
+  - YouTube: composer — `ytd-commentbox #contenteditable-root` / contenteditable inside `ytd-commentbox`, `ytd-comment-dialog-renderer`, `ytd-comment-simplebox-renderer`, generic `div[contenteditable="true"][role="textbox"]`; picks active one, else last visible. Context — `#content-text, .content-text` inside nearest `ytd-comment-thread-renderer` / `ytd-notification-renderer` / dialog / popup, fallback whole document; all messages role `them`. Notification popup reply box selectors are a best guess — verify live.
 - **The model may return markdown** (`**bold**`) — WhatsApp/Telegram paste it as text; "no markdown" was removed from the system prompt because the global instruction asks for formatting.
 - **"Check key" button** sends `effort: 'none'` so the reply is fast.
 - `normalizeTemplates` guarantees at least one template and fixes effort/id; `normalizeGlobalInstruction` distinguishes "key missing" (→ default) from an explicit empty string (→ empty).
