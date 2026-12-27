@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>AI Input Assistant — настройки</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; color: #111; }
+    input[type="password"] { width: 100%; padding: 8px; box-sizing: border-box; font: inherit; }
+    button { margin-top: 10px; padding: 8px 14px; font: inherit; cursor: pointer; }
+    #status { margin-top: 12px; white-space: pre-wrap; word-break: break-word; }
+    .err { color: #c0392b; }
+    .ok { color: #1e8449; }
+  </style>
+</head>
+<body>
+  <h1>AI Input Assistant</h1>
+  <p>Ключ DeepSeek API. Хранится только в этом браузере (<code>chrome.storage.local</code>).</p>
+  <input id="key" type="password" placeholder="sk-..." autocomplete="off">
+  <div>
+    <button id="save">Сохранить</button>
+    <button id="test">Проверить ключ</button>
+  </div>
+  <div id="status"></div>
+  <script src="options.js"></script>
+</body>
+</html>

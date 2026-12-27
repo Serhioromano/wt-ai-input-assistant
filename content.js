@@ -1,0 +1,192 @@
+(function () {
+  let composer = null;
+  let btn = null;
+  let panel = null;
+  let select = null;
+  let textarea = null;
+  let runBtn = null;
+  let insertBtn = null;
+  let statusEl = null;
+  let resultText = '';
+  let busy = false;
+
+  function ensureButton() {
+    const c = ADAPTER.findComposer();
+    if (!c) {
+      if (btn && btn.isConnected) btn.remove();
+      composer = null;
+      return;
+    }
+    if (c === composer && btn && btn.isConnected) return;
+    composer = c;
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'aia-btn';
+      btn.type = 'button';
+      btn.title = 'AI-ассистент';
+      btn.textContent = 'AI';
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openPanel();
+      });
+    }
+    ADAPTER.insertButton(composer, btn);
+  }
+
+  function buildPanel() {
+    panel = document.createElement('div');
+    panel.id = 'aia-panel';
+    panel.hidden = true;
+    panel.innerHTML =
+      '<select></select>' +
+      '<textarea placeholder="Ваш текст (или оставьте пустым — напишет ответ)"></textarea>' +
+      '<div class="aia-actions">' +
+      '<button type="button" class="aia-primary" data-act="run">Обработать</button>' +
+      '<button type="button" data-act="insert" disabled>Вставить в поле</button>' +
+      '<button type="button" data-act="close">Закрыть</button>' +
+      '</div>' +
+      '<div class="aia-status"></div>';
+    document.body.appendChild(panel);
+
+    select = panel.querySelector('select');
+    textarea = panel.querySelector('textarea');
+    runBtn = panel.querySelector('[data-act="run"]');
+    insertBtn = panel.querySelector('[data-act="insert"]');
+    statusEl = panel.querySelector('.aia-status');
+
+    for (const t of TEMPLATES) {
+      const o = document.createElement('option');
+      o.value = t.id;
+      o.textContent = t.label;
+      select.appendChild(o);
+    }
+
+    select.addEventListener('change', () => {
+      chrome.storage.local.set({ lastTemplate: select.value });
+    });
+
+    panel.querySelector('[data-act="close"]').addEventListener('click', closePanel);
+    insertBtn.addEventListener('click', doInsert);
+    runBtn.addEventListener('click', doRun);
+    textarea.addEventListener('input', () => {
+      insertBtn.disabled = !textarea.value.trim();
+    });
+    panel.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closePanel();
+      e.stopPropagation();
+    });
+  }
+
+  async function openPanel() {
+    if (!composer) ensureButton();
+    if (!composer) return;
+    if (!panel) buildPanel();
+
+    const { lastTemplate } = await chrome.storage.local.get('lastTemplate');
+    select.value = TEMPLATES.some((t) => t.id === lastTemplate) ? lastTemplate : TEMPLATES[0].id;
+
+    textarea.value = ADAPTER.getDraft(composer);
+    resultText = '';
+    insertBtn.disabled = !textarea.value.trim();
+    setStatus('');
+    panel.hidden = false;
+    positionPanel();
+    textarea.focus();
+  }
+
+  function closePanel() {
+    if (panel) panel.hidden = true;
+  }
+
+  function positionPanel() {
+    if (!panel || !btn) return;
+    const r = btn.getBoundingClientRect();
+    const pw = panel.offsetWidth;
+    const ph = panel.offsetHeight;
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - pw - 8));
+    let top = r.top - ph - 8;
+    if (top < 8) top = Math.min(r.bottom + 8, window.innerHeight - ph - 8);
+    panel.style.left = left + 'px';
+    panel.style.top = top + 'px';
+  }
+
+  function setStatus(text, isError, withSettingsLink) {
+    statusEl.textContent = text || '';
+    statusEl.className = 'aia-status' + (isError ? ' aia-error' : '');
+    if (withSettingsLink) {
+      const a = document.createElement('a');
+      a.textContent = 'Открыть настройки';
+      a.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'open-options' }));
+      statusEl.append(' ');
+      statusEl.appendChild(a);
+    }
+  }
+
+  function setBusy(v) {
+    busy = v;
+    runBtn.disabled = v;
+    runBtn.textContent = v ? 'Обрабатываю…' : 'Обработать';
+  }
+
+  async function doRun() {
+    if (busy) return;
+    const tpl = TEMPLATES.find((t) => t.id === select.value) || TEMPLATES[0];
+    const draft = textarea.value;
+    const context = ADAPTER.getContext();
+    console.log('[AIA] context:', context);
+    const { system, user } = buildMessages(tpl, draft, context);
+
+    setBusy(true);
+    setStatus('Запрос к DeepSeek…');
+    insertBtn.disabled = true;
+    try {
+      const res = await chrome.runtime.sendMessage({ type: 'complete', system, user });
+      if (!res || !res.ok) throw new Error(res ? res.error : 'NO_RESPONSE');
+      resultText = res.text;
+      textarea.value = res.text;
+      insertBtn.disabled = false;
+      setStatus('Готово. Можно поправить и вставить в поле.');
+    } catch (err) {
+      const msg = err.message || String(err);
+      if (msg === 'NO_KEY') {
+        setStatus('API-ключ DeepSeek не задан.', true, true);
+      } else if (msg.includes('401')) {
+        setStatus('Неверный API-ключ (401).', true, true);
+      } else if (msg.includes('429')) {
+        setStatus('Лимит запросов DeepSeek (429). Попробуйте позже.', true, false);
+      } else if (msg.includes('EMPTY_RESPONSE')) {
+        setStatus('Модель вернула пустой ответ.', true, false);
+      } else {
+        setStatus('Ошибка: ' + msg, true, false);
+      }
+    } finally {
+      setBusy(false);
+      positionPanel();
+    }
+  }
+
+  function doInsert() {
+    if (!composer) return;
+    const text = textarea.value.trim();
+    if (!text) return;
+    ADAPTER.setDraft(composer, text);
+    panel.hidden = true;
+  }
+
+  let scheduled = false;
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      ensureButton();
+      if (panel && !panel.hidden) positionPanel();
+    });
+  }
+
+  const observer = new MutationObserver(schedule);
+  observer.observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('resize', schedule);
+  schedule();
+})();

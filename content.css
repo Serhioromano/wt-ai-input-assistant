@@ -1,0 +1,56 @@
+#aia-btn {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 4px;
+  border: none;
+  border-radius: 50%;
+  background: #2a7fff;
+  color: #fff;
+  font: 700 11px/1 system-ui, sans-serif;
+  cursor: pointer;
+  position: relative;
+  z-index: 2147483640;
+}
+#aia-btn:hover { background: #1c6ae0; }
+
+#aia-panel {
+  position: fixed;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  padding: 10px;
+  border-radius: 10px;
+  background: #fff;
+  color: #111;
+  border: 1px solid #d0d7de;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  font: 13px/1.4 system-ui, sans-serif;
+}
+#aia-panel[hidden] { display: none; }
+#aia-panel select,
+#aia-panel textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 8px;
+  font: inherit;
+}
+#aia-panel select { padding: 5px; }
+#aia-panel textarea { min-height: 90px; resize: vertical; padding: 6px; }
+#aia-panel .aia-actions { display: flex; gap: 6px; }
+#aia-panel button {
+  padding: 6px 10px;
+  border: 1px solid #c4c9ce;
+  border-radius: 6px;
+  background: #f6f8fa;
+  color: #111;
+  font: inherit;
+  cursor: pointer;
+}
+#aia-panel button:disabled { opacity: 0.5; cursor: default; }
+#aia-panel button.aia-primary { background: #2a7fff; border-color: #2a7fff; color: #fff; }
+#aia-panel .aia-status { margin-top: 6px; min-height: 16px; color: #555; word-break: break-word; }
+#aia-panel .aia-status.aia-error { color: #c0392b; }
+#aia-panel .aia-status a { color: #2a7fff; cursor: pointer; text-decoration: underline; }
