@@ -9,10 +9,19 @@
   let statusEl = null;
   let resultText = '';
   let busy = false;
+
+  // После обновления/перезагрузки расширения старый content script теряет chrome.storage.
+  function storageAvailable() {
+    try { return !!(chrome && chrome.storage && chrome.storage.local); } catch (e) { return false; }
+  }
   let templates = TEMPLATES;
   let globalInstruction = DEFAULT_GLOBAL_INSTRUCTION;
 
   function ensureButton() {
+    if (!storageAvailable()) {
+      if (btn) btn.hidden = true;
+      return;
+    }
     const c = ADAPTER.findComposer();
     composer = c;
     if (!c) {
@@ -64,7 +73,7 @@
     statusEl = panel.querySelector('.aia-status');
 
     select.addEventListener('change', () => {
-      chrome.storage.local.set({ lastTemplate: select.value });
+      if (storageAvailable()) chrome.storage.local.set({ lastTemplate: select.value });
     });
 
     panel.querySelector('[data-act="close"]').addEventListener('click', closePanel);
@@ -84,7 +93,9 @@
     if (!composer) return;
     if (!panel) buildPanel();
 
-    const stored = await chrome.storage.local.get(['templates', 'lastTemplate', 'globalInstruction']);
+    const stored = storageAvailable()
+      ? await chrome.storage.local.get(['templates', 'lastTemplate', 'globalInstruction'])
+      : {};
     templates = normalizeTemplates(stored.templates);
     globalInstruction = normalizeGlobalInstruction(stored.globalInstruction);
     select.textContent = '';
@@ -127,7 +138,9 @@
     if (withSettingsLink) {
       const a = document.createElement('a');
       a.textContent = 'Открыть настройки';
-      a.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'open-options' }));
+      a.addEventListener('click', () => {
+        if (storageAvailable()) chrome.runtime.sendMessage({ type: 'open-options' });
+      });
       statusEl.append(' ');
       statusEl.appendChild(a);
     }
@@ -141,6 +154,10 @@
 
   async function doRun() {
     if (busy) return;
+    if (!storageAvailable()) {
+      setStatus('Расширение обновилось. Обновите страницу (F5) и попробуйте снова.', true, false);
+      return;
+    }
     const tpl = templates.find((t) => t.id === select.value) || templates[0];
     const draft = textarea.value;
     const context = ADAPTER.getContext();
