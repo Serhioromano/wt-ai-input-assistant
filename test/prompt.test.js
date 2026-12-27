@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { TEMPLATES } = require('../templates.js');
+const { TEMPLATES, EFFORTS, normalizeTemplates } = require('../templates.js');
 const { buildMessages, formatContext, MAX_CONTEXT_CHARS } = require('../prompt.js');
 
 const tpl = TEMPLATES.find((t) => t.id === 'polite');
@@ -11,6 +11,30 @@ test('template list has 6 unique templates', () => {
   for (const t of TEMPLATES) {
     assert.ok(t.label && t.instruction);
   }
+});
+
+test('templates have valid effort values', () => {
+  for (const t of TEMPLATES) {
+    assert.ok(EFFORTS.some((e) => e.id === t.effort), t.id);
+  }
+});
+
+test('normalizeTemplates: invalid input falls back to defaults', () => {
+  assert.equal(normalizeTemplates(null).length, TEMPLATES.length);
+  assert.equal(normalizeTemplates([]).length, TEMPLATES.length);
+});
+
+test('normalizeTemplates: filters empty rows, fixes effort, dedupes ids', () => {
+  const res = normalizeTemplates([
+    { id: 'a', label: 'Раз', instruction: 'Инстр 1', effort: 'max' },
+    { id: 'a', label: 'Два', instruction: 'Инстр 2', effort: 'bogus' },
+    { id: 'b', label: '', instruction: 'нет названия', effort: 'low' },
+    { id: 'c', label: 'Три', instruction: '  ', effort: 'low' }
+  ]);
+  assert.equal(res.length, 2);
+  assert.equal(res[0].id, 'a');
+  assert.notEqual(res[1].id, 'a');
+  assert.equal(res[1].effort, 'low');
 });
 
 test('system prompt includes template instruction', () => {

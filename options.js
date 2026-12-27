@@ -1,10 +1,14 @@
 const keyInput = document.getElementById('key');
 const statusEl = document.getElementById('status');
+const listEl = document.getElementById('templates');
+const tplStatusEl = document.getElementById('tplStatus');
 
-function setStatus(text, cls) {
-  statusEl.textContent = text;
-  statusEl.className = cls || '';
+function setStatus(el, text, cls) {
+  el.textContent = text;
+  el.className = cls || '';
 }
+
+// --- Ключ ---
 
 chrome.storage.local.get('apiKey').then(({ apiKey }) => {
   if (apiKey) keyInput.value = apiKey;
@@ -13,22 +17,114 @@ chrome.storage.local.get('apiKey').then(({ apiKey }) => {
 document.getElementById('save').addEventListener('click', async () => {
   const apiKey = keyInput.value.trim();
   await chrome.storage.local.set({ apiKey });
-  setStatus(apiKey ? 'Ключ сохранён.' : 'Ключ очищен.', 'ok');
+  setStatus(statusEl, apiKey ? 'Ключ сохранён.' : 'Ключ очищен.', 'ok');
 });
 
 document.getElementById('test').addEventListener('click', async () => {
   const apiKey = keyInput.value.trim();
   await chrome.storage.local.set({ apiKey });
-  setStatus('Проверяю…');
+  setStatus(statusEl, 'Проверяю…');
   try {
     const res = await chrome.runtime.sendMessage({
       type: 'complete',
       system: 'Отвечай одним словом.',
-      user: 'Скажи «ок».'
+      user: 'Скажи «ок».',
+      effort: 'none'
     });
     if (!res || !res.ok) throw new Error(res ? res.error : 'NO_RESPONSE');
-    setStatus('OK. Ответ модели: ' + res.text, 'ok');
+    setStatus(statusEl, 'OK. Ответ модели: ' + res.text, 'ok');
   } catch (err) {
-    setStatus('Ошибка: ' + (err.message || err), 'err');
+    setStatus(statusEl, 'Ошибка: ' + (err.message || err), 'err');
   }
+});
+
+// --- Шаблоны ---
+
+function addRow(tpl) {
+  const row = document.createElement('div');
+  row.className = 'tpl';
+  row.dataset.id = tpl.id || '';
+
+  const head = document.createElement('div');
+  head.className = 'tpl-head';
+  const labelInput = document.createElement('input');
+  labelInput.type = 'text';
+  labelInput.placeholder = 'Название';
+  labelInput.value = tpl.label || '';
+  labelInput.className = 'tpl-label';
+
+  const effortSelect = document.createElement('select');
+  effortSelect.className = 'tpl-effort';
+  for (const e of EFFORTS) {
+    const o = document.createElement('option');
+    o.value = e.id;
+    o.textContent = e.label;
+    effortSelect.appendChild(o);
+  }
+  effortSelect.value = EFFORTS.some((e) => e.id === tpl.effort) ? tpl.effort : 'low';
+  head.append(labelInput, effortSelect);
+
+  const instruction = document.createElement('textarea');
+  instruction.className = 'tpl-instruction';
+  instruction.placeholder = 'Текст инструкции для модели';
+  instruction.value = tpl.instruction || '';
+
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.className = 'del';
+  del.textContent = 'Удалить';
+  del.addEventListener('click', () => row.remove());
+
+  row.append(head, instruction, del);
+  listEl.appendChild(row);
+}
+
+function readRows() {
+  const out = [];
+  for (const row of listEl.querySelectorAll('.tpl')) {
+    out.push({
+      id: row.dataset.id || '',
+      label: row.querySelector('.tpl-label').value.trim(),
+      effort: row.querySelector('.tpl-effort').value,
+      instruction: row.querySelector('.tpl-instruction').value.trim()
+    });
+  }
+  return out;
+}
+
+function renderTemplates(templates) {
+  listEl.textContent = '';
+  for (const t of templates) addRow(t);
+}
+
+chrome.storage.local.get('templates').then(({ templates }) => {
+  renderTemplates(normalizeTemplates(templates));
+});
+
+document.getElementById('addTpl').addEventListener('click', () => {
+  addRow({ id: 't' + Date.now().toString(36), label: '', effort: 'low', instruction: '' });
+});
+
+document.getElementById('saveTpl').addEventListener('click', async () => {
+  const rows = readRows();
+  const bad = rows.findIndex((r) => !r.label || !r.instruction);
+  if (bad !== -1) {
+    setStatus(tplStatusEl, `Заполните название и инструкцию (строка ${bad + 1}).`, 'err');
+    return;
+  }
+  if (!rows.length) {
+    setStatus(tplStatusEl, 'Нужен хотя бы один шаблон.', 'err');
+    return;
+  }
+  const templates = normalizeTemplates(rows);
+  await chrome.storage.local.set({ templates });
+  renderTemplates(templates);
+  setStatus(tplStatusEl, 'Шаблоны сохранены.', 'ok');
+});
+
+document.getElementById('resetTpl').addEventListener('click', async () => {
+  const templates = normalizeTemplates(TEMPLATES);
+  await chrome.storage.local.set({ templates });
+  renderTemplates(templates);
+  setStatus(tplStatusEl, 'Сброшено к стандартным шаблонам.', 'ok');
 });

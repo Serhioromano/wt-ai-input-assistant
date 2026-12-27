@@ -4,23 +4,44 @@
   <meta charset="utf-8">
   <title>AI Input Assistant — настройки</title>
   <style>
-    body { font: 14px/1.5 system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; color: #111; }
-    input[type="password"] { width: 100%; padding: 8px; box-sizing: border-box; font: inherit; }
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 680px; margin: 40px auto; padding: 0 16px; color: #111; }
+    input[type="password"], input[type="text"], textarea, select { width: 100%; padding: 8px; box-sizing: border-box; font: inherit; }
     button { margin-top: 10px; padding: 8px 14px; font: inherit; cursor: pointer; }
-    #status { margin-top: 12px; white-space: pre-wrap; word-break: break-word; }
+    #status, #tplStatus { margin-top: 12px; white-space: pre-wrap; word-break: break-word; }
     .err { color: #c0392b; }
     .ok { color: #1e8449; }
+    .tpl { border: 1px solid #d0d7de; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+    .tpl-head { display: flex; gap: 8px; margin-bottom: 8px; }
+    .tpl-head input[type="text"] { flex: 1; }
+    .tpl-head select { width: 170px; }
+    .tpl textarea { min-height: 60px; resize: vertical; margin-bottom: 6px; }
+    .tpl .del { color: #c0392b; }
+    label { font-weight: 600; }
   </style>
 </head>
 <body>
   <h1>AI Input Assistant</h1>
-  <p>Ключ DeepSeek API. Хранится только в этом браузере (<code>chrome.storage.local</code>).</p>
+
+  <h2>DeepSeek API</h2>
+  <p>Ключ хранится только в этом браузере (<code>chrome.storage.local</code>).</p>
   <input id="key" type="password" placeholder="sk-..." autocomplete="off">
   <div>
     <button id="save">Сохранить</button>
     <button id="test">Проверить ключ</button>
   </div>
   <div id="status"></div>
+
+  <h2>Шаблоны обработки</h2>
+  <p>Текст инструкции добавляется к запросу в DeepSeek. «Глубина обдумывания» задаёт <code>reasoning_effort</code> модели.</p>
+  <div id="templates"></div>
+  <div>
+    <button id="addTpl">Добавить шаблон</button>
+    <button id="saveTpl">Сохранить шаблоны</button>
+    <button id="resetTpl">Сбросить к стандартным</button>
+  </div>
+  <div id="tplStatus"></div>
+
+  <script src="templates.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

@@ -12,15 +12,14 @@
 ## Не делаем в v1
 - Других мессенджеров, мобильных версий, других браузеров.
 - Stream-ответ, голос, вложения, отправку по хоткею без кнопки.
-- Редактор шаблонов в UI (шаблоны — константы в `templates.js`).
 - Автоматический анализ непрочитанных чатов / работу с несколькими чатами сразу.
 
 ## Архитектура
 - `manifest.json` — MV3, permissions: `storage`, `activeTab` (или только content_scripts на два origin), host_permissions: `https://api.deepseek.com/*`.
   - content_scripts: `https://web.whatsapp.com/*`, `https://web.telegram.org/*`.
 - `background.js` (service worker) — `chrome.runtime.onMessage` {type:'complete', systemPrompt, userPrompt} → POST `https://api.deepseek.com/chat/completions` → возвращает текст. Ошибки (401/429/сеть) возвращает структурированно.
-- `options.html/js` — поле API-ключа → `chrome.storage.local`. Кнопка «проверить» (короткий тестовый запрос).
-- `templates.js` — список шаблонов: `{id, label, instruction}`. Подключается и в UI, и в промпт.
+- `options.html/js` — поле API-ключа → `chrome.storage.local`, кнопка «проверить»; редактор шаблонов (название, инструкция, глубина обдумывания на шаблон: `reasoning_effort` none/low/high/max).
+- `templates.js` — стандартные шаблоны `{id, label, instruction, effort}` + `normalizeTemplates`; рабочие шаблоны редактируются в настройках и лежат в `chrome.storage.local.templates`.
 - `content.js` — точка входа: определяет сайт → адаптер. Общая часть:
   - кнопка «AI» рядом с иконкой скрепки в композере;
   - панель (popup у кнопки, не модалка на весь экран): `<select>` шаблона, textarea (префилл текущим черновиком), кнопки «Обработать» / «Вставить», индикатор загрузки и текст ошибки;
@@ -107,8 +106,8 @@
 11. Перезагрузка страницы, сворачивание PWA, спящий service worker → после действия всё работает (чинить разбудить воркер).
 
 ## Состояние работ
-- **Статус:** фазы 0–2 готовы, фазы 3–4 написаны, но не проверены в браузере. Ждём ручной прогон пользователя.
-- **Сделано:** PLAN.md; каркас MV3 (`manifest.json`, `background.js`, `options.html/js`, `templates.js`, `prompt.js`, `adapters.js`, `content.js`, `content.css`); тесты `test/prompt.test.js` (7/7); README; модель `deepseek-flash` подтверждена по докам.
+- **Статус:** кнопка AI работает в браузере; добавлены редактор шаблонов и глубина обдумывания. Ждём проверку полного сценария (ключ, шаблоны, вставка в поле).
+- **Сделано:** PLAN.md; каркас MV3; тесты `test/prompt.test.js` (10/10); README; модель `deepseek-flash`; `reasoning_effort` per-template (`none/low/high/max`); редактор шаблонов в настройках; кнопка AI — fixed-оверлей (React её больше не выкидывает), пользователь подтвердил, что появляется.
 - **Не проверено (нужен Chrome пользователя):** загрузка content script в PWA-окнах, реальные селекторы WhatsApp/Telegram, вставка в contenteditable, тестовый запрос с ключом.
 - **Следующий шаг:** пользователь загружает unpacked-расширение, вводит ключ, открывает чат → проверяет кнопку AI; при поломке селекторов прислать в консоли вывод `[AIA] context:` и фрагмент DOM композера (DevTools → Elements).
 - **Как продолжать после перерыва:** открыть этот файл, начать с первого неотмеченного пункта, обновлять чекбоксы и блок «Состояние работ».

@@ -3,7 +3,7 @@ const MODEL = 'deepseek-flash';
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg && msg.type === 'complete') {
-    complete(msg.system, msg.user)
+    complete(msg.system, msg.user, msg.effort)
       .then((text) => sendResponse({ ok: true, text }))
       .catch((err) => sendResponse({ ok: false, error: err.message || String(err) }));
     return true;
@@ -15,9 +15,22 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
 
-async function complete(system, user) {
+async function complete(system, user, effort) {
   const { apiKey } = await chrome.storage.local.get('apiKey');
   if (!apiKey) throw new Error('NO_KEY');
+
+  const allowed = ['none', 'low', 'high', 'max'];
+  const body = {
+    model: MODEL,
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: user }
+    ],
+    reasoning_effort: allowed.includes(effort) ? effort : 'high',
+    temperature: 0.3,
+    max_tokens: 1000,
+    stream: false
+  };
 
   const res = await fetch(API_URL, {
     method: 'POST',
@@ -25,17 +38,8 @@ async function complete(system, user) {
       'Content-Type': 'application/json',
       Authorization: 'Bearer ' + apiKey
     },
-    body: JSON.stringify({
-      model: MODEL,
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user }
-      ],
-      temperature: 0.3,
-      max_tokens: 1000,
-      stream: false
-    }),
-    signal: AbortSignal.timeout(30000)
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(60000)
   });
 
   if (!res.ok) {

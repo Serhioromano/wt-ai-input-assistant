@@ -9,6 +9,7 @@
   let statusEl = null;
   let resultText = '';
   let busy = false;
+  let templates = TEMPLATES;
 
   function ensureButton() {
     const c = ADAPTER.findComposer();
@@ -61,13 +62,6 @@
     insertBtn = panel.querySelector('[data-act="insert"]');
     statusEl = panel.querySelector('.aia-status');
 
-    for (const t of TEMPLATES) {
-      const o = document.createElement('option');
-      o.value = t.id;
-      o.textContent = t.label;
-      select.appendChild(o);
-    }
-
     select.addEventListener('change', () => {
       chrome.storage.local.set({ lastTemplate: select.value });
     });
@@ -89,8 +83,16 @@
     if (!composer) return;
     if (!panel) buildPanel();
 
-    const { lastTemplate } = await chrome.storage.local.get('lastTemplate');
-    select.value = TEMPLATES.some((t) => t.id === lastTemplate) ? lastTemplate : TEMPLATES[0].id;
+    const stored = await chrome.storage.local.get(['templates', 'lastTemplate']);
+    templates = normalizeTemplates(stored.templates);
+    select.textContent = '';
+    for (const t of templates) {
+      const o = document.createElement('option');
+      o.value = t.id;
+      o.textContent = t.label;
+      select.appendChild(o);
+    }
+    select.value = templates.some((t) => t.id === stored.lastTemplate) ? stored.lastTemplate : templates[0].id;
 
     textarea.value = ADAPTER.getDraft(composer);
     resultText = '';
@@ -137,7 +139,7 @@
 
   async function doRun() {
     if (busy) return;
-    const tpl = TEMPLATES.find((t) => t.id === select.value) || TEMPLATES[0];
+    const tpl = templates.find((t) => t.id === select.value) || templates[0];
     const draft = textarea.value;
     const context = ADAPTER.getContext();
     console.log('[AIA] context:', context);
@@ -147,7 +149,7 @@
     setStatus('Запрос к DeepSeek…');
     insertBtn.disabled = true;
     try {
-      const res = await chrome.runtime.sendMessage({ type: 'complete', system, user });
+      const res = await chrome.runtime.sendMessage({ type: 'complete', system, user, effort: tpl.effort });
       if (!res || !res.ok) throw new Error(res ? res.error : 'NO_RESPONSE');
       resultText = res.text;
       textarea.value = res.text;
