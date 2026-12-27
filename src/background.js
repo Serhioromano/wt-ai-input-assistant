@@ -28,7 +28,8 @@ async function complete(system, user, effort) {
     ],
     reasoning_effort: allowed.includes(effort) ? effort : 'high',
     temperature: 0.3,
-    max_tokens: 1000,
+    // Reasoning tokens count toward max_tokens; 1000 left content empty at higher effort.
+    max_tokens: 16384,
     stream: false
   };
 
@@ -48,7 +49,11 @@ async function complete(system, user, effort) {
   }
 
   const data = await res.json();
-  const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-  if (!text || !text.trim()) throw new Error('EMPTY_RESPONSE');
+  const choice = data && data.choices && data.choices[0];
+  const text = choice && choice.message && choice.message.content;
+  if (!text || !text.trim()) {
+    const reason = choice && choice.finish_reason ? ' (finish_reason=' + choice.finish_reason + ')' : '';
+    throw new Error('EMPTY_RESPONSE' + reason);
+  }
   return text.trim();
 }

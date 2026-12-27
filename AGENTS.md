@@ -16,14 +16,14 @@ The project owner is a Russian-speaking user; conversation and UI are in Russian
 - Content scripts are classic scripts (not ES modules), loaded in order `templates.js`, `prompt.js`, `adapters.js`, `content.js`. For Node tests each file ends with `if (typeof module !== 'undefined') module.exports = ...`.
 - API requests go only from `background.js` (service worker): in MV3 cross-origin fetch from a content script is blocked; the key stays invisible to the page.
 - Key and settings live only in `chrome.storage.local`.
-- Bump `"version"` in `manifest.json` on every change (the user identifies the loaded version via the label in the panel; current version 0.4.2).
+- Bump `"version"` in `manifest.json` on every change (the user identifies the loaded version via the label in the panel; current version 0.4.3).
 
 ## Files
 
 | File | Purpose |
 |---|---|
 | `src/manifest.json` | MV3: `storage` permission, `https://api.deepseek.com/*` host permission, content_scripts for both hosts, `options_ui`, action → open options. No icons. |
-| `src/background.js` | `chrome.runtime.onMessage`: `complete` {system, user, effort} → fetch DeepSeek (temperature 0.3, max_tokens 1000, stream false, `reasoning_effort`, 60s timeout via `AbortSignal.timeout`) → `{ok, text}` / `{ok:false, error}`. Error codes: `NO_KEY`, `API <status>: ...`, `EMPTY_RESPONSE`. Also handles `open-options` and action click → `openOptionsPage()`. |
+| `src/background.js` | `chrome.runtime.onMessage`: `complete` {system, user, effort} → fetch DeepSeek (temperature 0.3, max_tokens 16384 — reasoning tokens count toward it; 1000 exhausted by thinking left content empty; stream false, `reasoning_effort`, 60s timeout via `AbortSignal.timeout`) → `{ok, text}` / `{ok:false, error}`. Error codes: `NO_KEY`, `API <status>: ...`, `EMPTY_RESPONSE`. Also handles `open-options` and action click → `openOptionsPage()`. |
 | `src/options.html/js` | API key (save + "Check key" via `complete` with effort `none`). Template management: shared `globalInstruction` field, template rows (label, instruction, depth `none/low/high/max`), add/delete/save/reset. |
 | `src/templates.js` | `EFFORTS`, `TEMPLATES` (3 built-ins, all effort `low`: `personal` «Личная переписка» — conversational/friendly; `work-formal` «Деловой канцелярский» — formal bureaucratic; `work-plain` «Деловой неканцелярский» — plain neutral business style without bureaucratic clichés), `DEFAULT_GLOBAL_INSTRUCTION` (owner's text: rewrite clearly preserving facts/intent, calm polite tone, no padding, paragraphs/lists/bold, no greetings or sign-offs, spelling/grammar, output only rewritten text), `normalizeTemplates(raw)`, `normalizeGlobalInstruction(raw)`. |
 | `src/prompt.js` | `formatContext(messages, limit=6000)` — recent messages labelled `Я:` / `Собеседник:`, truncated from the end by characters; `buildMessages(template, draft, context, globalInstruction, translateToEnglish)` → `{system, user}`. Empty draft → "write a reply to the last message". |
