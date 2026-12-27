@@ -16,7 +16,7 @@ The project owner is a Russian-speaking user; conversation and UI are in Russian
 - Content scripts are classic scripts (not ES modules), loaded in order `templates.js`, `prompt.js`, `adapters.js`, `content.js`. For Node tests each file ends with `if (typeof module !== 'undefined') module.exports = ...`.
 - API requests go only from `background.js` (service worker): in MV3 cross-origin fetch from a content script is blocked; the key stays invisible to the page.
 - Key and settings live only in `chrome.storage.local`.
-- Bump `"version"` in `manifest.json` on every change (the user identifies the loaded version via the label in the panel; current version 0.4.1).
+- Bump `"version"` in `manifest.json` on every change (the user identifies the loaded version via the label in the panel; current version 0.4.2).
 
 ## Files
 
@@ -56,7 +56,7 @@ Storage survives extension reload/update; it is only lost when the extension is 
 - **Orphaned content script**: after an extension reload, the old tab's script loses `chrome.storage` (`TypeError: Cannot read properties of undefined (reading 'local')`). Guarded by `storageAvailable()` in `content.js`: button hides, request is not sent, panel says "refresh the page". Do not remove this guard.
 - **WhatsApp dark theme**: native `select`/`textarea` inherit the theme and turn white-on-white. Fixed by `all: initial` + `color-scheme: light` + explicit styles for everything in `content.css`.
 - **Chat context** — heuristics, not verified across all messenger builds:
-  - WhatsApp: `#main div.message-in, #main div.message-out`, text — last `span.selectable-text` inside; composer — `#main footer div[contenteditable="true"][data-lexical-editor="true"]`, fallbacks `#main footer div[contenteditable="true"]`, `footer div[contenteditable="true"]`.
+  - WhatsApp: `#main div[data-id]` (leaf nodes only), text — last `span.selectable-text` inside; role — `.message-out`/`.message-in` if present, else geometry (`whatsAppRole`: bubble closer to right edge of `#main` = `me`; 2026 WhatsApp Web removed message-in/out classes). Fallback `#main div.message-in, #main div.message-out`. Composer — `#main footer div[contenteditable="true"][data-lexical-editor="true"]`, fallbacks `#main footer div[contenteditable="true"]`, `footer div[contenteditable="true"]`.
   - Telegram (Web A/K): composer — `.input-message-input[contenteditable="true"]`, `#editable-message-text`, `.message-input[contenteditable="true"]`, `div[contenteditable="true"][data-placeholder]`; messages — `.message-list-item, .Message, .bubble`, role by `.own`/`.is-out`, text from `.text-content, .message-text, .translatable-message, .message`. The owner's Telegram version is not confirmed — if context breaks, ask for the URL (`/a/` or `/k/`) and the composer/message DOM.
 - **The model may return markdown** (`**bold**`) — WhatsApp/Telegram paste it as text; "no markdown" was removed from the system prompt because the global instruction asks for formatting.
 - **"Check key" button** sends `effort: 'none'` so the reply is fast.

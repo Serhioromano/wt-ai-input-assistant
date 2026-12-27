@@ -181,6 +181,7 @@
     console.log('[AIA] context:', context);
     const { system, user } = buildMessages(tpl, draft, context, globalInstruction, translateEl.checked);
     debugEl.textContent =
+      (context.length ? '' : '=== контекст переписки не найден (селекторы не сработали) ===\n\n') +
       '=== system ===\n' + system +
       '\n\n=== user ===\n' + user +
       '\n\n=== reasoning_effort ===\n' + tpl.effort;

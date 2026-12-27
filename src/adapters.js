@@ -31,6 +31,18 @@ function readDraft(composer) {
 
 // --- WhatsApp Web ---
 
+// WhatsApp Web (2026): классы message-in/message-out удалены; сообщения — div[data-id],
+// направление по геометрии: исходящие прижаты вправо в колонке #main.
+function whatsAppRole(el, mainRect) {
+  if (el.classList.contains('message-out')) return 'me';
+  if (el.classList.contains('message-in')) return 'them';
+  const r = el.getBoundingClientRect();
+  const rightGap = mainRect.right - r.right;
+  const leftGap = r.left - mainRect.left;
+  if (Math.abs(rightGap - leftGap) < 2) return (r.left + r.right) / 2 > (mainRect.left + mainRect.right) / 2 ? 'me' : 'them';
+  return rightGap < leftGap ? 'me' : 'them';
+}
+
 const WhatsAppAdapter = {
   findComposer() {
     return firstVisible([
@@ -44,13 +56,19 @@ const WhatsAppAdapter = {
   setDraft: insertDraft,
 
   getContext() {
+    const main = document.querySelector('#main');
+    if (!main) return [];
+    const mainRect = main.getBoundingClientRect();
+    let els = Array.from(main.querySelectorAll('div[data-id]')).filter(
+      (el) => !el.querySelector('div[data-id]') && el.getBoundingClientRect().height > 0
+    );
+    if (!els.length) els = Array.from(main.querySelectorAll('div.message-in, div.message-out'));
     const out = [];
-    const els = document.querySelectorAll('#main div.message-in, #main div.message-out');
     for (const el of els) {
       const nodes = el.querySelectorAll('span.selectable-text');
       const text = nodes.length ? (nodes[nodes.length - 1].innerText || '').trim() : '';
       if (!text) continue;
-      out.push({ role: el.classList.contains('message-out') ? 'me' : 'them', text });
+      out.push({ role: whatsAppRole(el, mainRect), text });
     }
     return out.slice(-MAX_CONTEXT_MESSAGES);
   }
