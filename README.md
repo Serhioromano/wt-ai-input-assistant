@@ -1,6 +1,6 @@
 # AI Input Assistant
 
-A Chrome extension that helps you compose messages in WhatsApp Web and Telegram Web (including when they are installed as a PWA app from Chrome). An **AI** button appears next to the message input: pick a processing template ("Fix errors", "Light edit", "Deep edit", "Rethink", or your own), and the extension sends your draft together with the context of the current conversation to DeepSeek, then inserts the result back into the input field. You always send the message yourself — the extension never presses Send.
+A Chrome extension that helps you compose messages in WhatsApp Web and Telegram Web (including when they are installed as a PWA app from Chrome). An **AI** button appears next to the message input: pick a processing template ("Не работа" — casual/friendly, "Работа" — formal/bureaucratic, or your own), and the extension sends your draft together with the context of the current conversation to DeepSeek, then inserts the result back into the input field. You always send the message yourself — the extension never presses Send.
 
 Requires a DeepSeek API key. No other providers are supported.
 
@@ -27,14 +27,14 @@ Want to see exactly what is sent to the model? Expand "Show request to model" at
 
 - **DeepSeek API** — the key and a check button.
 - **Shared addition to all templates** — text appended to every template: tone, no AI clichés, formatting, spelling rules. Pre-filled by default and editable.
-- **Processing templates** — label, instruction, and model reasoning depth per template (off / low / high / max). Templates can be added and removed. "Reset to defaults" restores the 4 built-in templates and the default shared addition.
+- **Processing templates** — label, instruction, and model reasoning depth per template (off / low / high / max). Templates can be added and removed. "Reset to defaults" restores the 2 built-in templates and the default shared addition.
 
 ## Troubleshooting
 
 - **AI button disappeared** — refresh the messenger window after reloading the extension.
 - **Panel says "The extension was updated"** — press F5 in the messenger window.
 - **Request preview shows no chat context** — the messenger changed its markup; selectors in `src/adapters.js` need updating.
-- **Version label** at the bottom of the panel (`v0.3.1` etc.) shows which version of the extension is loaded.
+- **Version label** at the bottom of the panel (`v0.4.0` etc.) shows which version of the extension is loaded.
 
 ## Limitations
 

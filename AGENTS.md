@@ -16,7 +16,7 @@ The project owner is a Russian-speaking user; conversation and UI are in Russian
 - Content scripts are classic scripts (not ES modules), loaded in order `templates.js`, `prompt.js`, `adapters.js`, `content.js`. For Node tests each file ends with `if (typeof module !== 'undefined') module.exports = ...`.
 - API requests go only from `background.js` (service worker): in MV3 cross-origin fetch from a content script is blocked; the key stays invisible to the page.
 - Key and settings live only in `chrome.storage.local`.
-- Bump `"version"` in `manifest.json` on every change (the user identifies the loaded version via the label in the panel; current version 0.3.1).
+- Bump `"version"` in `manifest.json` on every change (the user identifies the loaded version via the label in the panel; current version 0.4.0).
 
 ## Files
 
@@ -25,7 +25,7 @@ The project owner is a Russian-speaking user; conversation and UI are in Russian
 | `src/manifest.json` | MV3: `storage` permission, `https://api.deepseek.com/*` host permission, content_scripts for both hosts, `options_ui`, action → open options. No icons. |
 | `src/background.js` | `chrome.runtime.onMessage`: `complete` {system, user, effort} → fetch DeepSeek (temperature 0.3, max_tokens 1000, stream false, `reasoning_effort`, 60s timeout via `AbortSignal.timeout`) → `{ok, text}` / `{ok:false, error}`. Error codes: `NO_KEY`, `API <status>: ...`, `EMPTY_RESPONSE`. Also handles `open-options` and action click → `openOptionsPage()`. |
 | `src/options.html/js` | API key (save + "Check key" via `complete` with effort `none`). Template management: shared `globalInstruction` field, template rows (label, instruction, depth `none/low/high/max`), add/delete/save/reset. |
-| `src/templates.js` | `EFFORTS`, `TEMPLATES` (4 built-ins: `fix`, `edit`, `rewrite`, `rethink`), `DEFAULT_GLOBAL_INSTRUCTION` (owner's text: polite/formal/concise, no AI clichés, paragraphs/lists/bold, no greetings or sign-offs, spelling/grammar), `normalizeTemplates(raw)`, `normalizeGlobalInstruction(raw)`. |
+| `src/templates.js` | `EFFORTS`, `TEMPLATES` (2 built-ins: `ne-rabota` «Не работа» — conversational/friendly style; `rabota` «Работа» — formal bureaucratic style, both effort `low`), `DEFAULT_GLOBAL_INSTRUCTION` (owner's text: rewrite clearly preserving facts/intent, calm polite tone, no padding, paragraphs/lists/bold, no greetings or sign-offs, spelling/grammar, output only rewritten text), `normalizeTemplates(raw)`, `normalizeGlobalInstruction(raw)`. |
 | `src/prompt.js` | `formatContext(messages, limit=6000)` — recent messages labelled `Я:` / `Собеседник:`, truncated from the end by characters; `buildMessages(template, draft, context, globalInstruction, translateToEnglish)` → `{system, user}`. Empty draft → "write a reply to the last message". |
 | `src/adapters.js` | `WhatsAppAdapter` / `TelegramAdapter`: `findComposer`, `getDraft`, `setDraft` (focus + select all + `document.execCommand('insertText')`, fallback textContent + InputEvent), `getContext` (last 15 messages). `ADAPTER` selected by `location.hostname`. **All fragile selectors live only here.** |
 | `src/content.js` | UI: `#aia-btn` button and `#aia-panel` panel appended to `document.body`; `MutationObserver` + resize/scroll + `setInterval(1000)` call `ensureButton()`; button is a fixed overlay positioned above the composer (`rect.top - 36`); panel positioned next to the button; state handling; error handling; translation checkbox; `details.aia-debug` with the exact request; version label `vX.Y.Z` at the bottom of the panel. |
@@ -66,7 +66,7 @@ Storage survives extension reload/update; it is only lost when the extension is 
 
 - `npm test` or `node --test src/test/` (Node 18+, owner has Node 26). Syntax check: `node --check <file>`, JSON: `node -e "JSON.parse(...)"`.
 - Manual checks happen only in the owner's Chrome: `chrome://extensions` → "Reload" → refresh the messenger tab/PWA window → AI button → bottom of the panel shows `vX.Y.Z`.
-- Manual checklist: key / "Check key"; all 4 templates; empty draft → reply to last message; translate checkbox; context visible in "Show request to model"; "Insert into field" does not send; Ctrl+Z undoes; 1:1 chat and group; errors (bad key, no network) keep the draft; switching chats; WhatsApp dark theme.
+- Manual checklist: key / "Check key"; both templates (Не работа, Работа); empty draft → reply to last message; translate checkbox; context visible in "Show request to model"; "Insert into field" does not send; Ctrl+Z undoes; 1:1 chat and group; errors (bad key, no network) keep the draft; switching chats; WhatsApp dark theme.
 
 ## Open questions / possible future work
 

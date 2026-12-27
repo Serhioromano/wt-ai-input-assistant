@@ -3,12 +3,12 @@ const assert = require('node:assert/strict');
 const { TEMPLATES, EFFORTS, DEFAULT_GLOBAL_INSTRUCTION, normalizeGlobalInstruction, normalizeTemplates } = require('../templates.js');
 const { buildMessages, formatContext, MAX_CONTEXT_CHARS } = require('../prompt.js');
 
-const tpl = TEMPLATES.find((t) => t.id === 'edit');
+const tpl = TEMPLATES[0];
 
-test('template list has 4 unique templates, polite/formal removed', () => {
-  assert.equal(TEMPLATES.length, 4);
-  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 4);
-  assert.ok(!TEMPLATES.some((t) => t.id === 'polite' || t.id === 'formal'));
+test('template list has 2 unique templates: Не работа, Работа', () => {
+  assert.equal(TEMPLATES.length, 2);
+  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 2);
+  assert.deepEqual(TEMPLATES.map((t) => t.label), ['Не работа', 'Работа']);
   for (const t of TEMPLATES) {
     assert.ok(t.label && t.instruction);
   }
