@@ -12,10 +12,6 @@ function firstVisible(selectors) {
   return null;
 }
 
-function insertBeforeComposer(composer, btn) {
-  composer.parentElement.insertBefore(btn, composer);
-}
-
 function insertDraft(composer, text) {
   composer.focus();
   const sel = window.getSelection();
@@ -46,7 +42,6 @@ const WhatsAppAdapter = {
 
   getDraft: readDraft,
   setDraft: insertDraft,
-  insertButton: insertBeforeComposer,
 
   getContext() {
     const out = [];
@@ -81,7 +76,6 @@ const TelegramAdapter = {
 
   getDraft: readDraft,
   setDraft: insertDraft,
-  insertButton: insertBeforeComposer,
 
   getContext() {
     const out = [];

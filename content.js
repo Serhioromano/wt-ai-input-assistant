@@ -12,13 +12,11 @@
 
   function ensureButton() {
     const c = ADAPTER.findComposer();
+    composer = c;
     if (!c) {
-      if (btn && btn.isConnected) btn.remove();
-      composer = null;
+      if (btn) btn.hidden = true;
       return;
     }
-    if (c === composer && btn && btn.isConnected) return;
-    composer = c;
     if (!btn) {
       btn = document.createElement('button');
       btn.id = 'aia-btn';
@@ -30,8 +28,16 @@
         e.stopPropagation();
         openPanel();
       });
+      // Кнопка живёт вне React-дерева мессенджера: позиционируем fixed по композеру.
+      document.body.appendChild(btn);
     }
-    ADAPTER.insertButton(composer, btn);
+    btn.hidden = false;
+    const r = c.getBoundingClientRect();
+    const size = 32;
+    const left = Math.max(4, Math.min(r.left, window.innerWidth - size - 4));
+    const top = Math.max(4, r.top - size - 4);
+    btn.style.left = left + 'px';
+    btn.style.top = top + 'px';
   }
 
   function buildPanel() {
@@ -188,5 +194,7 @@
   const observer = new MutationObserver(schedule);
   observer.observe(document.body, { childList: true, subtree: true });
   window.addEventListener('resize', schedule);
+  window.addEventListener('scroll', schedule, true);
+  setInterval(ensureButton, 1000);
   schedule();
 })();
