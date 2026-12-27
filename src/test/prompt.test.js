@@ -5,10 +5,10 @@ const { buildMessages, formatContext, MAX_CONTEXT_CHARS } = require('../prompt.j
 
 const tpl = TEMPLATES[0];
 
-test('template list has 2 unique templates: Не работа, Работа', () => {
-  assert.equal(TEMPLATES.length, 2);
-  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 2);
-  assert.deepEqual(TEMPLATES.map((t) => t.label), ['Не работа', 'Работа']);
+test('template list has 3 unique templates', () => {
+  assert.equal(TEMPLATES.length, 3);
+  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 3);
+  assert.deepEqual(TEMPLATES.map((t) => t.label), ['Личная переписка', 'Деловой канцелярский', 'Деловой неканцелярский']);
   for (const t of TEMPLATES) {
     assert.ok(t.label && t.instruction);
   }
