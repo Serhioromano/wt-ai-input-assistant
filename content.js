@@ -9,6 +9,8 @@
   let statusEl = null;
   let resultText = '';
   let busy = false;
+  let translateEl = null;
+  let debugEl = null;
 
   // После обновления/перезагрузки расширения старый content script теряет chrome.storage.
   function storageAvailable() {
@@ -58,12 +60,14 @@
     panel.innerHTML =
       '<select></select>' +
       '<textarea placeholder="Ваш текст (или оставьте пустым — напишет ответ)"></textarea>' +
+      '<label class="aia-en"><input type="checkbox"> Перевести на английский</label>' +
       '<div class="aia-actions">' +
       '<button type="button" class="aia-primary" data-act="run">Обработать</button>' +
       '<button type="button" data-act="insert" disabled>Вставить в поле</button>' +
       '<button type="button" data-act="close">Закрыть</button>' +
       '</div>' +
       '<div class="aia-status"></div>' +
+      '<details class="aia-debug"><summary>Показать запрос к модели</summary><pre></pre></details>' +
       '<div class="aia-ver"></div>';
     document.body.appendChild(panel);
 
@@ -72,9 +76,15 @@
     runBtn = panel.querySelector('[data-act="run"]');
     insertBtn = panel.querySelector('[data-act="insert"]');
     statusEl = panel.querySelector('.aia-status');
+    translateEl = panel.querySelector('.aia-en input');
+    debugEl = panel.querySelector('.aia-debug pre');
     var ver = '?';
     try { ver = chrome.runtime.getManifest().version; } catch (e) {}
     panel.querySelector('.aia-ver').textContent = 'AI Input Assistant v' + ver;
+
+    translateEl.addEventListener('change', () => {
+      if (storageAvailable()) chrome.storage.local.set({ lastTranslate: translateEl.checked });
+    });
 
     select.addEventListener('change', () => {
       if (storageAvailable()) chrome.storage.local.set({ lastTemplate: select.value });
@@ -98,8 +108,11 @@
     if (!panel) buildPanel();
 
     const stored = storageAvailable()
-      ? await chrome.storage.local.get(['templates', 'lastTemplate', 'globalInstruction'])
+      ? await chrome.storage.local.get(['templates', 'lastTemplate', 'globalInstruction', 'lastTranslate'])
       : {};
+    translateEl.checked = !!stored.lastTranslate;
+    debugEl.textContent = '';
+    panel.querySelector('.aia-debug').open = false;
     templates = normalizeTemplates(stored.templates);
     globalInstruction = normalizeGlobalInstruction(stored.globalInstruction);
     select.textContent = '';
@@ -166,7 +179,11 @@
     const draft = textarea.value;
     const context = ADAPTER.getContext();
     console.log('[AIA] context:', context);
-    const { system, user } = buildMessages(tpl, draft, context, globalInstruction);
+    const { system, user } = buildMessages(tpl, draft, context, globalInstruction, translateEl.checked);
+    debugEl.textContent =
+      '=== system ===\n' + system +
+      '\n\n=== user ===\n' + user +
+      '\n\n=== reasoning_effort ===\n' + tpl.effort;
 
     setBusy(true);
     setStatus('Запрос к DeepSeek…');

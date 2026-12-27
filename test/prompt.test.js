@@ -45,6 +45,13 @@ test('system prompt includes template instruction and global instruction', () =>
   assert.ok(system.includes('ТОЛЬКО готовый текст'));
 });
 
+test('translate flag adds English instruction', () => {
+  const no = buildMessages(TEMPLATES[0], 'привет', [], '', false);
+  assert.ok(!no.system.includes('на английском'));
+  const yes = buildMessages(TEMPLATES[0], 'привет', [], '', true);
+  assert.ok(yes.system.includes('на английском'));
+});
+
 test('global instruction is omitted when empty', () => {
   const { system } = buildMessages(TEMPLATES[0], 'привет', [], '');
   assert.ok(!system.includes('Общие правила'));
