@@ -30,19 +30,18 @@ const TEMPLATES = [
     effort: 'high',
     instruction: 'Пересмотри моё намерение в контексте и предложи лучший вариант сообщения, который достигнет той же цели.'
   },
-  {
-    id: 'polite',
-    label: 'Вежливо',
-    effort: 'low',
-    instruction: 'Переформулируй вежливо и мягко, без канцелярита и без лести.'
-  },
-  {
-    id: 'formal',
-    label: 'Официально',
-    effort: 'low',
-    instruction: 'Переформулируй в официально-деловом тоне, коротко и без эпитетов.'
-  }
 ];
+
+const DEFAULT_GLOBAL_INSTRUCTION =
+  'Пиши вежливо и мягко, в официально-деловом тоне, коротко, без эпитетов, канцелярита и лести. ' +
+  'Не используй обороты и штампы ИИ, чтобы сообщение не выглядело сгенерированным. ' +
+  'Оформляй текст абзацами; списки и жирный текст используй там, где это уместно.';
+
+// Пустое/незаданное значение → стандартная общая инструкция; явная строка (даже пустая) сохраняется.
+function normalizeGlobalInstruction(raw) {
+  if (typeof raw !== 'string') return DEFAULT_GLOBAL_INSTRUCTION;
+  return raw.trim();
+}
 
 // Приводит шаблоны из storage к валидному списку; пустой/битый вход → стандартные.
 function normalizeTemplates(raw) {
@@ -63,4 +62,4 @@ function normalizeTemplates(raw) {
   return out.length ? out : TEMPLATES.map((t) => ({ ...t }));
 }
 
-if (typeof module !== 'undefined') module.exports = { TEMPLATES, EFFORTS, normalizeTemplates };
+if (typeof module !== 'undefined') module.exports = { TEMPLATES, EFFORTS, DEFAULT_GLOBAL_INSTRUCTION, normalizeGlobalInstruction, normalizeTemplates };

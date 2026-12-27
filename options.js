@@ -2,6 +2,7 @@ const keyInput = document.getElementById('key');
 const statusEl = document.getElementById('status');
 const listEl = document.getElementById('templates');
 const tplStatusEl = document.getElementById('tplStatus');
+const globalEl = document.getElementById('global');
 
 function setStatus(el, text, cls) {
   el.textContent = text;
@@ -97,8 +98,9 @@ function renderTemplates(templates) {
   for (const t of templates) addRow(t);
 }
 
-chrome.storage.local.get('templates').then(({ templates }) => {
-  renderTemplates(normalizeTemplates(templates));
+chrome.storage.local.get(['templates', 'globalInstruction']).then((stored) => {
+  renderTemplates(normalizeTemplates(stored.templates));
+  globalEl.value = normalizeGlobalInstruction(stored.globalInstruction);
 });
 
 document.getElementById('addTpl').addEventListener('click', () => {
@@ -117,14 +119,18 @@ document.getElementById('saveTpl').addEventListener('click', async () => {
     return;
   }
   const templates = normalizeTemplates(rows);
-  await chrome.storage.local.set({ templates });
+  const globalInstruction = normalizeGlobalInstruction(globalEl.value);
+  await chrome.storage.local.set({ templates, globalInstruction });
   renderTemplates(templates);
+  globalEl.value = globalInstruction;
   setStatus(tplStatusEl, 'Шаблоны сохранены.', 'ok');
 });
 
 document.getElementById('resetTpl').addEventListener('click', async () => {
   const templates = normalizeTemplates(TEMPLATES);
-  await chrome.storage.local.set({ templates });
+  const globalInstruction = DEFAULT_GLOBAL_INSTRUCTION;
+  await chrome.storage.local.set({ templates, globalInstruction });
   renderTemplates(templates);
+  globalEl.value = globalInstruction;
   setStatus(tplStatusEl, 'Сброшено к стандартным шаблонам.', 'ok');
 });

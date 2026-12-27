@@ -10,6 +10,7 @@
   let resultText = '';
   let busy = false;
   let templates = TEMPLATES;
+  let globalInstruction = DEFAULT_GLOBAL_INSTRUCTION;
 
   function ensureButton() {
     const c = ADAPTER.findComposer();
@@ -83,8 +84,9 @@
     if (!composer) return;
     if (!panel) buildPanel();
 
-    const stored = await chrome.storage.local.get(['templates', 'lastTemplate']);
+    const stored = await chrome.storage.local.get(['templates', 'lastTemplate', 'globalInstruction']);
     templates = normalizeTemplates(stored.templates);
+    globalInstruction = normalizeGlobalInstruction(stored.globalInstruction);
     select.textContent = '';
     for (const t of templates) {
       const o = document.createElement('option');
@@ -143,7 +145,7 @@
     const draft = textarea.value;
     const context = ADAPTER.getContext();
     console.log('[AIA] context:', context);
-    const { system, user } = buildMessages(tpl, draft, context);
+    const { system, user } = buildMessages(tpl, draft, context, globalInstruction);
 
     setBusy(true);
     setStatus('Запрос к DeepSeek…');

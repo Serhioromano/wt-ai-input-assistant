@@ -17,11 +17,13 @@ function formatContext(messages, limit) {
   return lines.reverse().join('\n');
 }
 
-function buildMessages(template, draft, context) {
-  const system =
+function buildMessages(template, draft, context, globalInstruction) {
+  let system =
     'Ты помогаешь редактировать сообщения в переписке. ' +
-    'Верни ТОЛЬКО готовый текст сообщения, без пояснений, кавычек и markdown. ' +
+    'Верни ТОЛЬКО готовый текст сообщения, без пояснений и кавычек. ' +
     'Инструкция: ' + template.instruction;
+  const global = String(globalInstruction || '').trim();
+  if (global) system += '\n\nОбщие правила для любого шаблона: ' + global;
 
   const ctx = formatContext(context);
   let user = '';

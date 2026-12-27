@@ -1,13 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { TEMPLATES, EFFORTS, normalizeTemplates } = require('../templates.js');
+const { TEMPLATES, EFFORTS, DEFAULT_GLOBAL_INSTRUCTION, normalizeGlobalInstruction, normalizeTemplates } = require('../templates.js');
 const { buildMessages, formatContext, MAX_CONTEXT_CHARS } = require('../prompt.js');
 
-const tpl = TEMPLATES.find((t) => t.id === 'polite');
+const tpl = TEMPLATES.find((t) => t.id === 'edit');
 
-test('template list has 6 unique templates', () => {
-  assert.equal(TEMPLATES.length, 6);
-  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 6);
+test('template list has 4 unique templates, polite/formal removed', () => {
+  assert.equal(TEMPLATES.length, 4);
+  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 4);
+  assert.ok(!TEMPLATES.some((t) => t.id === 'polite' || t.id === 'formal'));
   for (const t of TEMPLATES) {
     assert.ok(t.label && t.instruction);
   }
@@ -37,10 +38,19 @@ test('normalizeTemplates: filters empty rows, fixes effort, dedupes ids', () => 
   assert.equal(res[1].effort, 'low');
 });
 
-test('system prompt includes template instruction', () => {
-  const { system } = buildMessages(tpl, 'привет', []);
-  assert.ok(system.includes(tpl.instruction));
+test('system prompt includes template instruction and global instruction', () => {
+  const { system } = buildMessages(TEMPLATES[1], 'привет', [], DEFAULT_GLOBAL_INSTRUCTION);
+  assert.ok(system.includes(TEMPLATES[1].instruction));
+  assert.ok(system.includes(DEFAULT_GLOBAL_INSTRUCTION));
   assert.ok(system.includes('ТОЛЬКО готовый текст'));
+});
+
+test('global instruction is omitted when empty', () => {
+  const { system } = buildMessages(TEMPLATES[0], 'привет', [], '');
+  assert.ok(!system.includes('Общие правила'));
+  assert.equal(normalizeGlobalInstruction(undefined), DEFAULT_GLOBAL_INSTRUCTION);
+  assert.equal(normalizeGlobalInstruction('  своё  '), 'своё');
+  assert.equal(normalizeGlobalInstruction(''), '');
 });
 
 test('draft is included, context labels are correct', () => {
