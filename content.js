@@ -32,7 +32,7 @@
       btn = document.createElement('button');
       btn.id = 'aia-btn';
       btn.type = 'button';
-      btn.title = 'AI-ассистент';
+      btn.title = 'AI-ассистент v' + (chrome.runtime && chrome.runtime.getManifest ? chrome.runtime.getManifest().version : '?');
       btn.textContent = 'AI';
       btn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -63,7 +63,8 @@
       '<button type="button" data-act="insert" disabled>Вставить в поле</button>' +
       '<button type="button" data-act="close">Закрыть</button>' +
       '</div>' +
-      '<div class="aia-status"></div>';
+      '<div class="aia-status"></div>' +
+      '<div class="aia-ver"></div>';
     document.body.appendChild(panel);
 
     select = panel.querySelector('select');
@@ -71,6 +72,9 @@
     runBtn = panel.querySelector('[data-act="run"]');
     insertBtn = panel.querySelector('[data-act="insert"]');
     statusEl = panel.querySelector('.aia-status');
+    var ver = '?';
+    try { ver = chrome.runtime.getManifest().version; } catch (e) {}
+    panel.querySelector('.aia-ver').textContent = 'AI Input Assistant v' + ver;
 
     select.addEventListener('change', () => {
       if (storageAvailable()) chrome.storage.local.set({ lastTemplate: select.value });
