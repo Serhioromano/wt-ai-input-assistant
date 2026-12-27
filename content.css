@@ -1,62 +1,193 @@
+/* Стили полностью изолированы от CSS WhatsApp/Telegram: all: initial + явные значения везде. */
+
 #aia-btn {
+  all: initial;
   position: fixed;
   z-index: 2147483640;
+  box-sizing: border-box;
   width: 32px;
   height: 32px;
   padding: 0;
   border: none;
   border-radius: 50%;
   background: #2a7fff;
-  color: #fff;
-  font: 700 11px/1 system-ui, sans-serif;
+  color: #ffffff;
+  font: 700 11px/32px system-ui, -apple-system, "Segoe UI", sans-serif;
+  text-align: center;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 #aia-btn[hidden] { display: none; }
 #aia-btn:hover { background: #1c6ae0; }
 
 #aia-panel {
+  all: initial;
   position: fixed;
   z-index: 2147483647;
+  display: block;
   box-sizing: border-box;
   width: 320px;
   max-width: calc(100vw - 16px);
-  padding: 10px;
-  border-radius: 10px;
-  background: #fff;
-  color: #111;
+  padding: 12px;
+  border-radius: 12px;
   border: 1px solid #d0d7de;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-  font: 13px/1.4 system-ui, sans-serif;
+  background: #ffffff;
+  color: #1f2328;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  color-scheme: light;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  overflow: visible;
 }
-#aia-panel[hidden] { display: none; }
-#aia-panel select,
-#aia-panel textarea {
+#aia-panel[hidden] { display: none !important; }
+#aia-panel *, #aia-panel *::before, #aia-panel *::after {
   box-sizing: border-box;
-  width: 100%;
-  margin-bottom: 8px;
-  font: inherit;
 }
-#aia-panel select { padding: 5px; }
-#aia-panel textarea { min-height: 90px; resize: vertical; padding: 6px; }
-#aia-panel .aia-en { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; cursor: pointer; }
-#aia-panel .aia-en input { width: auto; margin: 0; }
-#aia-panel .aia-debug { margin-top: 6px; font-size: 11px; color: #555; }
-#aia-panel .aia-debug summary { cursor: pointer; }
-#aia-panel .aia-debug pre { max-height: 160px; overflow: auto; white-space: pre-wrap; word-break: break-word; background: #f6f8fa; padding: 6px; border-radius: 4px; margin: 4px 0 0; font-size: 11px; }
-#aia-panel .aia-actions { display: flex; gap: 6px; }
-#aia-panel button {
-  padding: 6px 10px;
+
+#aia-panel select,
+#aia-panel textarea,
+#aia-panel button,
+#aia-panel option,
+#aia-panel label,
+#aia-panel details,
+#aia-panel summary,
+#aia-panel pre,
+#aia-panel div,
+#aia-panel span {
+  font-family: inherit;
+}
+
+#aia-panel select {
+  display: block;
+  width: 100%;
+  height: 34px;
+  margin: 0 0 8px;
+  padding: 0 8px;
   border: 1px solid #c4c9ce;
-  border-radius: 6px;
-  background: #f6f8fa;
-  color: #111;
-  font: inherit;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1f2328;
+  font-size: 13px;
+  color-scheme: light;
+}
+#aia-panel select option {
+  background: #ffffff;
+  color: #1f2328;
+}
+
+#aia-panel textarea {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  margin: 0 0 8px;
+  padding: 8px;
+  border: 1px solid #c4c9ce;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1f2328;
+  font-size: 13px;
+  line-height: 1.4;
+  resize: vertical;
+  outline: none;
+  color-scheme: light;
+}
+#aia-panel textarea:focus { border-color: #2a7fff; }
+#aia-panel textarea::placeholder { color: #8a9199; opacity: 1; }
+
+#aia-panel .aia-en {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  color: #1f2328;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+#aia-panel .aia-en input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #2a7fff;
   cursor: pointer;
 }
+
+#aia-panel .aia-actions {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+#aia-panel button {
+  display: inline-block;
+  padding: 7px 12px;
+  border: 1px solid #c4c9ce;
+  border-radius: 8px;
+  background: #f6f8fa;
+  color: #1f2328;
+  font-size: 13px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+#aia-panel button:hover:not(:disabled) { background: #eaeef2; }
 #aia-panel button:disabled { opacity: 0.5; cursor: default; }
-#aia-panel button.aia-primary { background: #2a7fff; border-color: #2a7fff; color: #fff; }
-#aia-panel .aia-status { margin-top: 6px; min-height: 16px; color: #555; word-break: break-word; }
+#aia-panel button.aia-primary {
+  background: #2a7fff;
+  border-color: #2a7fff;
+  color: #ffffff;
+}
+#aia-panel button.aia-primary:hover:not(:disabled) { background: #1c6ae0; }
+
+#aia-panel .aia-status {
+  display: block;
+  margin: 8px 0 0;
+  min-height: 16px;
+  color: #59636e;
+  font-size: 12px;
+  word-break: break-word;
+}
 #aia-panel .aia-status.aia-error { color: #c0392b; }
-#aia-panel .aia-status a { color: #2a7fff; cursor: pointer; text-decoration: underline; }
-#aia-panel .aia-ver { margin-top: 4px; font-size: 11px; color: #888; text-align: right; }
+#aia-panel .aia-status a {
+  color: #2a7fff;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+#aia-panel .aia-debug {
+  display: block;
+  margin: 8px 0 0;
+  color: #59636e;
+  font-size: 11px;
+}
+#aia-panel .aia-debug summary {
+  display: list-item;
+  cursor: pointer;
+  color: #59636e;
+  font-size: 11px;
+  user-select: none;
+}
+#aia-panel .aia-debug pre {
+  display: block;
+  max-height: 160px;
+  margin: 4px 0 0;
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  background: #f6f8fa;
+  color: #1f2328;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+#aia-panel .aia-ver {
+  display: block;
+  margin: 6px 0 0;
+  color: #8a9199;
+  font-size: 11px;
+  text-align: right;
+}
