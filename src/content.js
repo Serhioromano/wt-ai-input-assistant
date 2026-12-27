@@ -19,6 +19,12 @@
   let templates = TEMPLATES;
   let globalInstruction = DEFAULT_GLOBAL_INSTRUCTION;
 
+  // Клики в нашей панели не должны считаться «кликом снаружи» и закрывать попапы YouTube.
+  const BLOCKED_EVENTS = ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'contextmenu'];
+  function blockOutsideClicks(el) {
+    for (const ev of BLOCKED_EVENTS) el.addEventListener(ev, (e) => e.stopPropagation());
+  }
+
   function ensureButton() {
     if (!storageAvailable()) {
       if (btn) btn.hidden = true;
@@ -41,6 +47,7 @@
         e.stopPropagation();
         openPanel();
       });
+      blockOutsideClicks(btn);
       // Кнопка живёт вне React-дерева мессенджера: позиционируем fixed по композеру.
       document.body.appendChild(btn);
     }
@@ -70,6 +77,7 @@
       '<details class="aia-debug"><summary>Показать запрос к модели</summary><pre></pre></details>' +
       '<div class="aia-ver"></div>';
     document.body.appendChild(panel);
+    blockOutsideClicks(panel);
 
     select = panel.querySelector('select');
     textarea = panel.querySelector('textarea');
@@ -216,10 +224,14 @@
   }
 
   function doInsert() {
-    if (!composer) return;
+    const c = ADAPTER.findComposer() || composer;
+    if (!c || !c.isConnected) {
+      setStatus('Поле ввода не найдено — откройте ответ снова.', true, false);
+      return;
+    }
     const text = textarea.value.trim();
     if (!text) return;
-    ADAPTER.setDraft(composer, text);
+    ADAPTER.setDraft(c, text);
     panel.hidden = true;
   }
 

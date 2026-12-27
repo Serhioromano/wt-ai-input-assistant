@@ -16,7 +16,7 @@ The project owner is a Russian-speaking user; conversation and UI are in Russian
 - Content scripts are classic scripts (not ES modules), loaded in order `templates.js`, `prompt.js`, `adapters.js`, `content.js`. For Node tests each file ends with `if (typeof module !== 'undefined') module.exports = ...`.
 - API requests go only from `background.js` (service worker): in MV3 cross-origin fetch from a content script is blocked; the key stays invisible to the page.
 - Key and settings live only in `chrome.storage.local`.
-- Bump `"version"` in `manifest.json` on every change (the user identifies the loaded version via the label in the panel; current version 0.5.0).
+- Bump `"version"` in `manifest.json` on every change (the user identifies the loaded version via the label in the panel; current version 0.5.1).
 
 ## Files
 
@@ -52,6 +52,7 @@ Storage survives extension reload/update; it is only lost when the extension is 
 
 ## Key decisions and pitfalls (do not repeat these mistakes)
 
+- **YouTube notifications popup closes on outside click**: our button/panel are body overlays, so clicks on them are "outside" and YouTube closes the popup (removing the composer). Fix: `blockOutsideClicks()` in `src/content.js` stops bubble-phase pointer/mouse/click events on `#aia-btn` and `#aia-panel`; `doInsert()` re-finds the composer and reports if it is gone.
 - **Never inject the button into the messenger DOM** (inside the React tree): WhatsApp re-renders the footer and removes it. The button and panel live in `document.body` with `position: fixed` and are repositioned on changes.
 - **Orphaned content script**: after an extension reload, the old tab's script loses `chrome.storage` (`TypeError: Cannot read properties of undefined (reading 'local')`). Guarded by `storageAvailable()` in `content.js`: button hides, request is not sent, panel says "refresh the page". Do not remove this guard.
 - **WhatsApp dark theme**: native `select`/`textarea` inherit the theme and turn white-on-white. Fixed by `all: initial` + `color-scheme: light` + explicit styles for everything in `content.css`.
