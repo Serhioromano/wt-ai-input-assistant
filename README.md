@@ -1,48 +1,56 @@
 # AI Input Assistant
 
-A Chrome extension that helps you compose messages in WhatsApp Web and Telegram Web (including when they are installed as a PWA app from Chrome). An **AI** button appears next to the message input: pick a processing template ("Не работа" — casual/friendly, "Работа" — formal/bureaucratic, or your own), and the extension sends your draft together with the context of the current conversation to DeepSeek, then inserts the result back into the input field. You always send the message yourself — the extension never presses Send.
+Расширение Chrome для WhatsApp Web и Telegram Web (в том числе установленных как приложение/PWA из Chrome). Рядом с полем ввода сообщения появляется кнопка **AI**: вы выбираете шаблон обработки (встроенные «Не работа» — разговорный, живой стиль, и «Работа» — официально-деловой, или свои), и расширение отправляет в DeepSeek ваш черновик вместе с контекстом текущей переписки и набором инструкций (шаблоном и общим дополнением), после чего вставляет готовый текст обратно в поле ввода. Если исходное сообщение не на английском, его можно перевести на английский — галочкой в панели. Отправляете сообщение вы сами: расширение никогда не нажимает «Отправить».
 
-Requires a DeepSeek API key. No other providers are supported.
+Нужен ключ DeepSeek API. Другие провайдеры не поддерживаются.
 
-## Installation
+## Установка
 
-1. Open `chrome://extensions` and enable Developer mode.
-2. Click "Load unpacked" and select the `src` folder of this repository.
-3. Click the extension icon (or "Details → Extension options").
-4. Paste your DeepSeek API key and click "Check key". The key is stored only in your browser.
-5. If WhatsApp or Telegram is installed as a Chrome app: `chrome://extensions` → AI Input Assistant → "Details" → "Site access" → allow `web.whatsapp.com` and `web.telegram.org`.
-6. Refresh the messenger window (Ctrl+R, or close and reopen it). A blue round **AI** button appears next to the message input.
+1. Откройте `chrome://extensions` и включите «Режим разработчика».
+2. Нажмите «Загрузить распакованное расширение» и выберите папку `src` из этого репозитория.
+3. Нажмите на иконку расширения (или «Подробнее → Параметры расширения»).
+4. Если WhatsApp или Telegram установлены как приложение Chrome: `chrome://extensions` → AI Input Assistant → «Подробнее» → «Доступ к сайтам» → разрешить для `web.whatsapp.com` и `web.telegram.org`.
+5. Обновите окно мессенджера (Ctrl+R или закрыть и открыть заново). Рядом с полем ввода появится синяя круглая кнопка **AI**.
 
-## Usage
+## Настройка
 
-1. In a chat, click **AI**.
-2. Choose a template from the dropdown. Edit the draft if needed. If the field is left empty, the assistant writes a reply to the last incoming message.
-3. Tick "Translate to English" if you want the result in English.
-4. Click "Process" — the result appears in the panel field. You can tweak it or process it again with another template.
-5. Click "Insert into field" — the text goes into the messenger input. Review it and send it yourself.
+Перед первым использованием зайдите в настройки расширения и:
 
-Want to see exactly what is sent to the model? Expand "Show request to model" at the bottom of the panel: it shows the instructions, chat context, your draft, and the reasoning depth.
+1. Вставьте ключ DeepSeek API и нажмите «Проверить ключ». Ключ хранится только в вашем браузере.
+2. Проверьте два стандартных шаблона — «Не работа» и «Работа» — и при необходимости отредактируйте их набор инструкций, глубину обдумывания и общее дополнение ко всем шаблонам под себя.
 
-## Settings
+**Шаблон** — это набор инструкций для модели: как обработать сообщение (стиль, тон, что сохранить и что исправить). Общее дополнение добавляется к любому шаблону.
 
-- **DeepSeek API** — the key and a check button.
-- **Shared addition to all templates** — text appended to every template: tone, no AI clichés, formatting, spelling rules. Pre-filled by default and editable.
-- **Processing templates** — label, instruction, and model reasoning depth per template (off / low / high / max). Templates can be added and removed. "Reset to defaults" restores the 2 built-in templates and the default shared addition.
+## Использование
 
-## Troubleshooting
+1. В чате нажмите **AI**.
+2. Выберите шаблон (набор инструкций) в выпадающем списке. При необходимости поправьте черновик. Если оставить поле пустым, ассистент напишет ответ на последнее входящее сообщение.
+3. Поставьте галочку «Перевести на английский», если нужно получить результат на английском.
+4. Нажмите «Обработать» — результат появится в поле панели. Можно поправить его или обработать ещё раз с другим шаблоном.
+5. Нажмите «Вставить в поле» — текст окажется в поле ввода мессенджера. Проверьте и отправьте сами.
 
-- **AI button disappeared** — refresh the messenger window after reloading the extension.
-- **Panel says "The extension was updated"** — press F5 in the messenger window.
-- **Request preview shows no chat context** — the messenger changed its markup; selectors in `src/adapters.js` need updating.
-- **Version label** at the bottom of the panel (`v0.4.0` etc.) shows which version of the extension is loaded.
+Хотите увидеть, что именно уходит в модель? Раскройте внизу панели «Показать запрос к модели» — там видны инструкции, контекст переписки, ваш текст и глубина обдумывания.
 
-## Limitations
+## Настройки
 
-- Context — last 15 messages, 6000 characters max.
-- Model — `deepseek-flash`; maximum reasoning depth takes noticeably longer.
-- The extension relies on messenger markup: UI updates may require selector fixes.
+- **DeepSeek API** — ключ и кнопка проверки.
+- **Общее дополнение ко всем шаблонам** — текст, который добавляется к любому шаблону: тон, форматирование, правила орфографии. Заполнено по умолчанию, можно изменить.
+- **Шаблоны обработки** — название, инструкция (набор инструкций) и глубина обдумывания модели для каждого шаблона (без обдумывания / низкий / высокий / максимальный). Шаблоны можно добавлять и удалять. Кнопка «Сбросить к стандартным» возвращает 2 встроенных шаблона и стандартное общее дополнение.
 
-## For developers
+## Если что-то не так
 
-- `npm test` (or `node --test src/test/`) — prompt-building tests, Node 18+.
-- File map and architecture decisions — see `AGENTS.md`.
+- **Кнопка AI пропала** — обновите окно мессенджера после перезагрузки расширения.
+- **Панель пишет, что расширение обновилось** — нажмите F5 в окне мессенджера.
+- **В запросе пустой контекст переписки** — мессенджер изменил вёрстку; нужно поправить селекторы в `src/adapters.js`.
+- **Метка версии** внизу панели (`v0.4.0` и т.п.) показывает, какая версия расширения загружена.
+
+## Ограничения
+
+- Контекст — последние 15 сообщений, не более 6000 символов.
+- Модель — `deepseek-flash`; максимальная глубина обдумывания отвечает заметно дольше.
+- Расширение зависит от вёрстки мессенджеров: после их обновлений может потребоваться правка селекторов.
+
+## Для разработчика
+
+- `npm test` (или `node --test src/test/`) — тесты сборки промпта, Node 18+.
+- Карта файлов и архитектурные решения — в `AGENTS.md`.
