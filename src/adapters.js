@@ -12,14 +12,42 @@ function firstVisible(selectors) {
   return null;
 }
 
-function insertDraft(composer, text) {
-  composer.focus();
+function textMatches(a, b) {
+  return a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
+}
+
+function selectAllIn(el) {
+  el.focus();
   const sel = window.getSelection();
   const range = document.createRange();
-  range.selectNodeContents(composer);
+  range.selectNodeContents(el);
   sel.removeAllRanges();
   sel.addRange(range);
-  if (document.execCommand('insertText', false, text)) return;
+}
+
+function insertDraft(composer, text) {
+  selectAllIn(composer);
+
+  // Вставка через paste: Lexical (WhatsApp) и YouTube сохраняют абзацы,
+  // а execCommand('insertText') с \n склеивает их в одну строку.
+  try {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', text);
+    composer.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  } catch (e) {}
+  if (textMatches(readDraft(composer), text)) return;
+
+  // Фолбэк: построчная вставка с явным переносом строки
+  selectAllIn(composer);
+  document.execCommand('delete');
+  const lines = text.split('\n');
+  lines.forEach((line, i) => {
+    if (line) document.execCommand('insertText', false, line);
+    if (i < lines.length - 1) {
+      if (!document.execCommand('insertLineBreak')) document.execCommand('insertText', false, '\n');
+    }
+  });
+  if (readDraft(composer)) return;
   // Фолбэк: прямое присвоение + событие input
   composer.textContent = text;
   composer.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
