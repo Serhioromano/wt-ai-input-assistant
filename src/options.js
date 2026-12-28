@@ -134,3 +134,58 @@ document.getElementById('resetTpl').addEventListener('click', async () => {
   globalEl.value = globalInstruction;
   setStatus(tplStatusEl, 'Сброшено к стандартным шаблонам.', 'ok');
 });
+
+// --- История обработки ---
+
+const historyEl = document.getElementById('history');
+const histStatusEl = document.getElementById('histStatus');
+
+function renderHistory(list) {
+  historyEl.textContent = '';
+  if (!Array.isArray(list) || !list.length) {
+    const p = document.createElement('p');
+    p.textContent = 'История пуста.';
+    historyEl.appendChild(p);
+    return;
+  }
+  for (const item of list) {
+    const box = document.createElement('div');
+    box.className = 'hist';
+
+    const meta = document.createElement('div');
+    meta.className = 'hist-meta';
+    const d = new Date(item.ts || 0);
+    meta.textContent = (isNaN(d) ? '' : d.toLocaleString() + ' · ') + (item.template || '');
+
+    const l1 = document.createElement('div');
+    l1.className = 'hist-label';
+    l1.textContent = 'Было:';
+    const pre1 = document.createElement('pre');
+    pre1.textContent = item.draft || '—';
+
+    const l2 = document.createElement('div');
+    l2.className = 'hist-label';
+    l2.textContent = 'Стало:';
+    const pre2 = document.createElement('pre');
+    pre2.textContent = item.result || '';
+
+    box.append(meta, l1, pre1, l2, pre2);
+    historyEl.appendChild(box);
+  }
+}
+
+function loadHistory() {
+  chrome.storage.local.get('history').then(({ history }) => renderHistory(history));
+}
+
+loadHistory();
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.history) renderHistory(changes.history.newValue);
+});
+
+document.getElementById('clearHistory').addEventListener('click', async () => {
+  await chrome.storage.local.set({ history: [] });
+  renderHistory([]);
+  setStatus(histStatusEl, 'История очищена.', 'ok');
+});

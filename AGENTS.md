@@ -16,7 +16,7 @@ The project owner is a Russian-speaking user; conversation and UI are in Russian
 - Content scripts are classic scripts (not ES modules), loaded in order `templates.js`, `prompt.js`, `adapters.js`, `content.js`. For Node tests each file ends with `if (typeof module !== 'undefined') module.exports = ...`.
 - API requests go only from `background.js` (service worker): in MV3 cross-origin fetch from a content script is blocked; the key stays invisible to the page.
 - Key and settings live only in `chrome.storage.local`.
-- Bump `"version"` in `manifest.json` on every change (the user identifies the loaded version via the label in the panel; current version 0.5.2).
+- Bump `"version"` in `manifest.json` on every change (the user identifies the loaded version via the label in the panel; current version 0.6.0).
 
 ## Files
 
@@ -47,6 +47,7 @@ The project owner is a Russian-speaking user; conversation and UI are in Russian
 - `globalInstruction` — string; when key is absent — `DEFAULT_GLOBAL_INSTRUCTION`; empty string means "append nothing".
 - `lastTemplate` — id of last selected template.
 - `lastTranslate` — boolean for the "Translate to English" checkbox.
+- `history` — array (newest first, max 100) of `{id, ts, template, draft, result}` saved by `saveHistory()` in `src/content.js` after each successful run; shown and clearable in the options page ("История обработки").
 
 Storage survives extension reload/update; it is only lost when the extension is removed or "Reset to defaults" is clicked. Reloading the messenger tab after reloading the extension is mandatory (Chrome cannot re-inject the content script into an existing tab).
 

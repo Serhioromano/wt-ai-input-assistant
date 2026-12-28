@@ -203,6 +203,7 @@
       resultText = res.text;
       textarea.value = res.text;
       insertBtn.disabled = false;
+      saveHistory(tpl, draft, res.text);
       setStatus('Готово. Можно поправить и вставить в поле.');
     } catch (err) {
       const msg = err.message || String(err);
@@ -233,6 +234,20 @@
     if (!text) return;
     ADAPTER.setDraft(c, text);
     panel.hidden = true;
+  }
+
+  function saveHistory(tpl, draft, result) {
+    chrome.storage.local.get('history').then(({ history }) => {
+      const list = Array.isArray(history) ? history : [];
+      list.unshift({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        ts: Date.now(),
+        template: tpl.label,
+        draft: draft.trim(),
+        result
+      });
+      chrome.storage.local.set({ history: list.slice(0, 100) });
+    }).catch(() => {});
   }
 
   let scheduled = false;
