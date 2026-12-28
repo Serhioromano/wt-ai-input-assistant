@@ -1,18 +1,26 @@
 const MAX_CONTEXT_CHARS = 6000;
 
-function formatContext(messages, limit) {
+function formatContext(messages, limit = MAX_CONTEXT_CHARS) {
   if (!messages || !messages.length) return '';
-  const max = limit || MAX_CONTEXT_CHARS;
   const lines = [];
   let total = 0;
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i];
     const text = String(m.text || '').trim();
     if (!text) continue;
-    const line = (m.role === 'me' ? 'Я: ' : 'Собеседник: ') + text;
-    if (total + line.length > max) break;
+    const label = m.role === 'me' ? 'Я: ' : 'Собеседник: ';
+    const line = label + text;
+    const size = line.length + (lines.length ? 1 : 0); // Разделитель между сообщениями.
+    if (total + size > limit) {
+      if (lines.length) break;
+      // Если даже последнее сообщение не помещается, оставляем его конец.
+      const prefix = label + '…';
+      if (limit <= prefix.length) return '';
+      const tail = text.slice(prefix.length - limit).replace(/^[\uDC00-\uDFFF]/, '');
+      return tail ? prefix + tail : '';
+    }
     lines.push(line);
-    total += line.length;
+    total += size;
   }
   return lines.reverse().join('\n');
 }

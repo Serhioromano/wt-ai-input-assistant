@@ -91,6 +91,20 @@ test('context is truncated to char limit keeping newest messages', () => {
   assert.ok(!ctx.includes('x'.repeat(200) + '0\n'));
 });
 
+test('context limit includes separators and keeps older messages whole', () => {
+  const messages = [{ role: 'me', text: 'A' }, { role: 'me', text: 'B' }];
+  assert.equal(formatContext(messages, 9), 'Я: A\nЯ: B');
+  assert.equal(formatContext(messages, 8), 'Я: B');
+  assert.equal(formatContext(messages, 0), '');
+});
+
+test('oversized newest message keeps its author and ending without splitting emoji', () => {
+  const prefix = 'Собеседник: …';
+  const messages = [{ role: 'them', text: 'начало🙂конец' }];
+  assert.equal(formatContext(messages, prefix.length + 6), prefix + 'конец');
+  assert.equal(formatContext(messages, prefix.length + 7), prefix + '🙂конец');
+});
+
 test('empty/whitespace context items are skipped', () => {
   const ctx = formatContext([{ role: 'me', text: '  ' }, { role: 'them', text: 'привет' }]);
   assert.equal(ctx, 'Собеседник: привет');

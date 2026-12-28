@@ -186,7 +186,6 @@
     const tpl = templates.find((t) => t.id === select.value) || templates[0];
     const draft = textarea.value;
     const context = ADAPTER.getContext();
-    console.log('[AIA] context:', context);
     const { system, user } = buildMessages(tpl, draft, context, globalInstruction, translateEl.checked);
     debugEl.textContent =
       (context.length ? '' : '=== контекст переписки не найден (селекторы не сработали) ===\n\n') +
