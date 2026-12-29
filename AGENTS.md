@@ -16,7 +16,7 @@ Chrome MV3 extension for WhatsApp Web, Telegram Web and YouTube (video comments 
 1. `src/templates.js` — defaults, effort choices and storage normalization.
 2. `src/prompt.js` — `buildMessages()` creates `system` and `user`. An empty draft asks for a reply to the last incoming message. Context favors recent whole messages; only an oversized newest message is shortened.
 3. `src/adapters.js` — **all site-specific DOM selectors**. Each adapter implements `findComposer`, `getDraft`, `getContext`, `setDraft`.
-4. `src/content.js` and `src/content.css` — floating UI. Process reads context, builds the prompt and sends `{type: 'complete', system, user, effort}` to the worker. Success updates the textarea and saves history. Insert uses the current textarea value, including manual edits.
+4. `src/content.js` and `src/content.css` — floating UI. Process reads context, builds the prompt and sends `{type: 'complete', system, user, effort}` to the worker. Fix sentence spacing on model output before preview and history, never on manual edits. Show timing and token counts only in the panel. Measure the API call in the worker through body read, not just headers.
 
 `src/options.html` and `src/options.js` manage the key, templates and history. Checking the key saves it first and uses `complete` with effort `none`.
 
@@ -33,12 +33,13 @@ Use only `chrome.storage.local`. Preserve existing data and key formats:
 
 - Keep fixed overlays on `document.body`; WhatsApp replaces its footer. Keep explicit colors, `all: initial` and `color-scheme: light` for dark themes.
 - Keep `blockOutsideClicks()` on both overlays so YouTube notifications stay open. Re-find the composer before insertion and report a disconnected field.
-- Keep synthetic plain-text `paste` and line-by-line fallback. A single multiline `insertText` can collapse paragraphs in WhatsApp and YouTube.
+- Await `setDraft` before closing the panel. Preserve line breaks and blank lines. Never retry a canceled `paste` or an edited field: sites can process paste asynchronously. Only replace the selection if paste was ignored.
 - Keep `storageAvailable()` guards: old tabs can lose extension APIs after reload.
 - Site markup varies. For context failures inspect the panel request with sample data and ask for sanitized DOM snippets. Check Telegram `/a/` vs `/k/`, WhatsApp role detection by bubble position, and YouTube notification scope separately.
 
 ## Verification
 
 - Run `npm test` (Node 18+) and `node --check` on changed JS. Parse changed JSON. `src/test/prompt.test.js` tests only prompt and template logic via guarded CommonJS exports in those two scripts, not browser behavior.
+- Open `src/test/insert.html` in Chromium for asynchronous paste, paragraph and undo checks. Expect `PASS`.
 - In the owner's Chrome: reload the extension at `chrome://extensions`, refresh the site tab/PWA, verify the panel version. Report checks not run.
 - Test affected paths: key check, templates/reset, empty draft, translation, request preview, errors retaining drafts, history save/clear. For DOM changes verify chat switching, private and group chats, dark mode, YouTube replies, multiline insertion without sending and Ctrl+Z.

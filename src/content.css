@@ -28,6 +28,7 @@
   box-sizing: border-box;
   width: 320px;
   max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
   padding: 12px;
   border-radius: 12px;
   border: 1px solid #d0d7de;
@@ -39,7 +40,7 @@
   text-align: left;
   color-scheme: light;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  overflow: visible;
+  overflow-y: auto;
 }
 #aia-panel[hidden] { display: none !important; }
 #aia-panel *, #aia-panel *::before, #aia-panel *::after {
@@ -182,6 +183,10 @@
   line-height: 1.35;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+#aia-panel .aia-stats pre {
+  max-height: none;
 }
 
 #aia-panel .aia-ver {

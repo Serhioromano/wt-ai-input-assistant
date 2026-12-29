@@ -7,7 +7,7 @@
   let runBtn = null;
   let insertBtn = null;
   let statusEl = null;
-  let resultText = '';
+  let statsEl = null;
   let busy = false;
   let translateEl = null;
   let debugEl = null;
@@ -75,6 +75,7 @@
       '</div>' +
       '<div class="aia-status"></div>' +
       '<details class="aia-debug"><summary>Показать запрос к модели</summary><pre></pre></details>' +
+      '<details class="aia-debug aia-stats"><summary>Статистика обработки</summary><pre></pre></details>' +
       '<div class="aia-ver"></div>';
     document.body.appendChild(panel);
     blockOutsideClicks(panel);
@@ -86,6 +87,8 @@
     statusEl = panel.querySelector('.aia-status');
     translateEl = panel.querySelector('.aia-en input');
     debugEl = panel.querySelector('.aia-debug pre');
+    statsEl = panel.querySelector('.aia-stats pre');
+    for (const details of panel.querySelectorAll('details')) details.addEventListener('toggle', positionPanel);
     var ver = '?';
     try { ver = chrome.runtime.getManifest().version; } catch (e) {}
     panel.querySelector('.aia-ver').textContent = 'AI Input Assistant v' + ver;
@@ -102,7 +105,7 @@
     insertBtn.addEventListener('click', doInsert);
     runBtn.addEventListener('click', doRun);
     textarea.addEventListener('input', () => {
-      insertBtn.disabled = !textarea.value.trim();
+      insertBtn.disabled = busy || !textarea.value.trim();
     });
     panel.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closePanel();
@@ -111,6 +114,7 @@
   }
 
   async function openPanel() {
+    if (busy) return;
     if (!composer) ensureButton();
     if (!composer) return;
     if (!panel) buildPanel();
@@ -120,7 +124,8 @@
       : {};
     translateEl.checked = !!stored.lastTranslate;
     debugEl.textContent = '';
-    panel.querySelector('.aia-debug').open = false;
+    statsEl.textContent = 'Статистика появится после обработки.';
+    for (const details of panel.querySelectorAll('details')) details.open = false;
     templates = normalizeTemplates(stored.templates);
     globalInstruction = normalizeGlobalInstruction(stored.globalInstruction);
     select.textContent = '';
@@ -133,7 +138,6 @@
     select.value = templates.some((t) => t.id === stored.lastTemplate) ? stored.lastTemplate : templates[0].id;
 
     textarea.value = ADAPTER.getDraft(composer);
-    resultText = '';
     insertBtn.disabled = !textarea.value.trim();
     setStatus('');
     panel.hidden = false;
@@ -171,10 +175,32 @@
     }
   }
 
-  function setBusy(v) {
-    busy = v;
-    runBtn.disabled = v;
-    runBtn.textContent = v ? 'Обрабатываю…' : 'Обработать';
+  function setBusy(action) {
+    busy = !!action;
+    runBtn.disabled = busy;
+    insertBtn.disabled = busy || !textarea.value.trim();
+    textarea.readOnly = action === 'insert';
+    runBtn.textContent = action === 'run' ? 'Обрабатываю…' : 'Обработать';
+    insertBtn.textContent = action === 'insert' ? 'Вставляю…' : 'Вставить в поле';
+  }
+
+  function showStats(start, collected, sent, received, stats = {}) {
+    const end = performance.now();
+    const seconds = (ms) => (ms / 1000).toFixed(3).replace('.', ',') + ' с';
+    const wait = received - sent;
+    const lines = [
+      'Сбор контекста: ' + seconds(collected - start),
+      'Подготовка запроса: ' + seconds(sent - collected),
+      'DeepSeek и сеть: ' + (stats.apiMs == null ? '—' : seconds(stats.apiMs)),
+      'Фоновый скрипт и связь: ' + seconds(Math.max(0, wait - (stats.apiMs ?? 0))),
+      'Обработка ответа: ' + seconds(end - received),
+      'Всего: ' + seconds(end - start),
+      '',
+      'Входных токенов: ' + (stats.input ?? '—'),
+      'Выходных токенов: ' + (stats.output ?? '—'),
+      'Из них на обдумывание: ' + (stats.reasoning ?? '—')
+    ];
+    statsEl.textContent = lines.join('\n');
   }
 
   async function doRun() {
@@ -185,7 +211,9 @@
     }
     const tpl = templates.find((t) => t.id === select.value) || templates[0];
     const draft = textarea.value;
+    const start = performance.now();
     const context = ADAPTER.getContext();
+    const collected = performance.now();
     const { system, user } = buildMessages(tpl, draft, context, globalInstruction, translateEl.checked);
     debugEl.textContent =
       (context.length ? '' : '=== контекст переписки не найден (селекторы не сработали) ===\n\n') +
@@ -193,16 +221,17 @@
       '\n\n=== user ===\n' + user +
       '\n\n=== reasoning_effort ===\n' + tpl.effort;
 
-    setBusy(true);
+    setBusy('run');
     setStatus('Запрос к DeepSeek…');
-    insertBtn.disabled = true;
+    statsEl.textContent = 'Идёт обработка…';
+    const sent = performance.now();
+    let res, received;
     try {
-      const res = await chrome.runtime.sendMessage({ type: 'complete', system, user, effort: tpl.effort });
+      res = await chrome.runtime.sendMessage({ type: 'complete', system, user, effort: tpl.effort });
+      received = performance.now();
       if (!res || !res.ok) throw new Error(res ? res.error : 'NO_RESPONSE');
-      resultText = res.text;
-      textarea.value = res.text;
-      insertBtn.disabled = false;
-      saveHistory(tpl, draft, res.text);
+      textarea.value = fixSentenceSpacing(res.text);
+      saveHistory(tpl, draft, textarea.value);
       setStatus('Готово. Можно поправить и вставить в поле.');
     } catch (err) {
       const msg = err.message || String(err);
@@ -218,12 +247,14 @@
         setStatus('Ошибка: ' + msg, true, false);
       }
     } finally {
-      setBusy(false);
+      setBusy();
+      showStats(start, collected, sent, received ?? performance.now(), res?.stats);
       positionPanel();
     }
   }
 
-  function doInsert() {
+  async function doInsert() {
+    if (busy || panel.hidden) return;
     const c = ADAPTER.findComposer() || composer;
     if (!c || !c.isConnected) {
       setStatus('Поле ввода не найдено — откройте ответ снова.', true, false);
@@ -231,8 +262,15 @@
     }
     const text = textarea.value.trim();
     if (!text) return;
-    ADAPTER.setDraft(c, text);
-    panel.hidden = true;
+    setBusy('insert');
+    try {
+      if (await ADAPTER.setDraft(c, text)) return closePanel();
+    } catch {
+      // Сайт может заблокировать вставку.
+    } finally {
+      setBusy();
+    }
+    setStatus('Проверьте текст и абзацы в поле. Если они отличаются, замените содержимое поля вручную, скопировав текст из панели.', true, false);
   }
 
   function saveHistory(tpl, draft, result) {

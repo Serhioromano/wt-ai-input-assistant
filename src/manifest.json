@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI Input Assistant",
-  "version": "0.6.1",
+  "version": "0.7.1",
   "description": "AI-ассистент ввода для WhatsApp Web, Telegram Web и YouTube (DeepSeek).",
   "permissions": ["storage"],
   "host_permissions": ["https://api.deepseek.com/*"],

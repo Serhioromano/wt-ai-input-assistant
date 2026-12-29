@@ -13,7 +13,8 @@ function firstVisible(selectors) {
 }
 
 function textMatches(a, b) {
-  return a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
+  const normalize = (s) => s.replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').trim();
+  return normalize(a) === normalize(b);
 }
 
 function selectAllIn(el) {
@@ -25,32 +26,33 @@ function selectAllIn(el) {
   sel.addRange(range);
 }
 
-function insertDraft(composer, text) {
-  selectAllIn(composer);
+async function insertDraft(composer, text) {
+  const before = readDraft(composer);
+  if (textMatches(before, text)) return true;
 
-  // Вставка через paste: Lexical (WhatsApp) и YouTube сохраняют абзацы,
-  // а execCommand('insertText') с \n склеивает их в одну строку.
-  try {
-    const dt = new DataTransfer();
-    dt.setData('text/plain', text);
-    composer.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-  } catch (e) {}
-  if (textMatches(readDraft(composer), text)) return;
+  // innerText экранирует разметку и превращает каждый перенос в <br>.
+  const fragment = document.createElement('div');
+  fragment.innerText = text;
+  const html = fragment.innerHTML;
+  const dt = new DataTransfer();
+  dt.setData('text/plain', text);
+  if (text.includes('\n')) dt.setData('text/html', html);
 
-  // Фолбэк: построчная вставка с явным переносом строки
   selectAllIn(composer);
-  document.execCommand('delete');
-  const lines = text.split('\n');
-  lines.forEach((line, i) => {
-    if (line) document.execCommand('insertText', false, line);
-    if (i < lines.length - 1) {
-      if (!document.execCommand('insertLineBreak')) document.execCommand('insertText', false, '\n');
-    }
-  });
-  if (readDraft(composer)) return;
-  // Фолбэк: прямое присвоение + событие input
-  composer.textContent = text;
-  composer.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+  const paste = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true });
+  composer.dispatchEvent(paste);
+
+  // Редактор может принять paste сейчас, а обновить поле позже.
+  await new Promise(resolve => setTimeout(resolve, 150));
+  if (!composer.isConnected) return false;
+  const actual = readDraft(composer);
+  if (paste.defaultPrevented || actual !== before) return textMatches(actual, text);
+
+  // Только если сайт проигнорировал paste. Замена выделения за один шаг Ctrl+Z.
+  if (document.activeElement !== composer) return false;
+  selectAllIn(composer);
+  document.execCommand('insertHTML', false, html);
+  return composer.isConnected && textMatches(readDraft(composer), text);
 }
 
 function readDraft(composer) {

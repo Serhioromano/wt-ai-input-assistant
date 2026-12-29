@@ -25,10 +25,19 @@ function formatContext(messages, limit = MAX_CONTEXT_CHARS) {
   return lines.reverse().join('\n');
 }
 
+// Исправляем только явные стыки предложений в ответе модели, до ручных правок.
+function fixSentenceSpacing(text) {
+  return text.replace(/\S+/gu, (word) => {
+    if (/[@/:`\\]|^www\./i.test(word)) return word;
+    return word.replace(/(\p{L}\p{Ll}\.)\u200b*(?=[А-ЯЁ][а-яё]|[A-Z][a-z]{3}|[А-ЯЁI]$)/gu, '$1 ');
+  });
+}
+
 function buildMessages(template, draft, context, globalInstruction, translateToEnglish) {
   let system =
     'Ты помогаешь редактировать сообщения в переписке. ' +
     'Верни ТОЛЬКО готовый текст сообщения, без пояснений и кавычек. ' +
+    'Между предложениями оставляй пробел даже если после предложения перенос строки. ' +
     'Инструкция: ' + template.instruction;
   const global = String(globalInstruction || '').trim();
   if (global) system += '\n\nОбщие правила для любого шаблона: ' + global;
@@ -45,4 +54,4 @@ function buildMessages(template, draft, context, globalInstruction, translateToE
   return { system, user };
 }
 
-if (typeof module !== 'undefined') module.exports = { buildMessages, formatContext, MAX_CONTEXT_CHARS };
+if (typeof module !== 'undefined') module.exports = { buildMessages, formatContext, fixSentenceSpacing, MAX_CONTEXT_CHARS };

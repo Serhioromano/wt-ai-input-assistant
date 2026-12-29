@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Проверка вставки в Chromium</title>
+<div id="editor" contenteditable="true">Черновик</div>
+<output>Проверка…</output>
+<script src="../adapters.js"></script>
+<script>
+const box = document.querySelector('#editor');
+const report = document.querySelector('output');
+const sample = 'Первый абзац.\n\nВторой абзац.\n• <текст> & пример';
+function check(ok, message) {
+  if (!ok) throw Error(message);
+}
+
+async function test() {
+  let inputs = 0;
+  box.addEventListener('input', () => inputs++);
+  box.addEventListener('paste', event => {
+    event.preventDefault();
+    const text = event.clipboardData.getData('text/plain');
+    setTimeout(() => { box.innerText = text; }, 40);
+  }, { once: true });
+  check(await insertDraft(box, sample), 'Не дождались редактора');
+  check(!inputs && box.innerText === sample, 'Повторная вставка после принятого paste');
+
+  box.addEventListener('paste', event => {
+    box.innerText = event.clipboardData.getData('text/plain').replace(/\n+/g, ' ');
+  }, { once: true });
+  check(!await insertDraft(box, sample + '!'), 'Потеря абзацев не обнаружена');
+  check(!inputs, 'Повторная вставка после изменения поля');
+
+  box.addEventListener('paste', event => event.preventDefault(), { once: true });
+  check(!await insertDraft(box, sample) && !inputs, 'Повтор после отмены paste');
+
+  box.innerText = 'Черновик';
+  check(await insertDraft(box, sample), 'Редактор без обработчика paste');
+  check(box.innerText === sample && inputs === 1, 'Нарушена структура текста или несколько вставок');
+  document.execCommand('undo');
+  check(box.innerText === 'Черновик', 'Отмена не восстановила черновик');
+}
+
+test().then(() => { report.textContent = 'PASS'; }, error => { report.textContent = 'FAIL: ' + error.message; });
+</script>

@@ -3,9 +3,10 @@ const MODEL = 'deepseek-flash';
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg && msg.type === 'complete') {
-    complete(msg.system, msg.user, msg.effort)
-      .then((text) => sendResponse({ ok: true, text }))
-      .catch((err) => sendResponse({ ok: false, error: err.message || String(err) }));
+    const stats = {};
+    complete(msg.system, msg.user, msg.effort, stats)
+      .then((text) => sendResponse({ ok: true, text, stats }))
+      .catch((err) => sendResponse({ ok: false, error: err.message || String(err), stats }));
     return true;
   }
   if (msg && msg.type === 'open-options') {
@@ -15,7 +16,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
 
-async function complete(system, user, effort) {
+async function complete(system, user, effort, stats) {
   const { apiKey } = await chrome.storage.local.get('apiKey');
   if (!apiKey) throw new Error('NO_KEY');
 
@@ -33,7 +34,7 @@ async function complete(system, user, effort) {
     stream: false
   };
 
-  const res = await fetch(API_URL, {
+  const request = {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -41,14 +42,24 @@ async function complete(system, user, effort) {
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(60000)
-  });
+  };
 
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error('API ' + res.status + ': ' + body.slice(0, 200));
+  let data;
+  const started = performance.now();
+  try {
+    const res = await fetch(API_URL, request);
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '');
+      throw new Error('API ' + res.status + ': ' + detail.slice(0, 200));
+    }
+    data = await res.json();
+  } finally {
+    // DeepSeek может вернуть заголовки раньше, чем будет готов сам ответ.
+    stats.apiMs = performance.now() - started;
   }
-
-  const data = await res.json();
+  stats.input = data?.usage?.prompt_tokens;
+  stats.output = data?.usage?.completion_tokens;
+  stats.reasoning = data?.usage?.completion_tokens_details?.reasoning_tokens;
   const choice = data && data.choices && data.choices[0];
   const text = choice && choice.message && choice.message.content;
   if (!text || !text.trim()) {

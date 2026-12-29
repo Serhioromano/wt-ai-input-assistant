@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { TEMPLATES, EFFORTS, DEFAULT_GLOBAL_INSTRUCTION, normalizeGlobalInstruction, normalizeTemplates } = require('../templates.js');
-const { buildMessages, formatContext, MAX_CONTEXT_CHARS } = require('../prompt.js');
+const { buildMessages, formatContext, fixSentenceSpacing, MAX_CONTEXT_CHARS } = require('../prompt.js');
 
 const tpl = TEMPLATES[0];
 
@@ -69,6 +69,17 @@ test('draft is included, context labels are correct', () => {
   assert.ok(user.includes('Собеседник: Когда пойдём?'));
   assert.ok(user.includes('хочу встретиться'));
   assert.ok(user.indexOf('Собеседник: Когда пойдём?') < user.indexOf('Я: Наверно завтра'));
+});
+
+test('separates merged sentences without flattening paragraphs', () => {
+  assert.equal(fixSentenceSpacing('Привет.Как дела?\n\nСпасибо.Я приду.\u200bЗавтра.'),
+    'Привет. Как дела?\n\nСпасибо. Я приду. Завтра.');
+  assert.equal(fixSentenceSpacing('Да.Это так. Done.Next step.'), 'Да. Это так. Done. Next step.');
+});
+
+test('keeps URLs, email, numbers, initials and abbreviations intact', () => {
+  const text = 'А.С. Пушкин, т.е. 3.14, example.com, https://example.com/hello.World, test.Name@mail.ru';
+  assert.equal(fixSentenceSpacing(text), text);
 });
 
 test('empty draft asks for a reply', () => {
