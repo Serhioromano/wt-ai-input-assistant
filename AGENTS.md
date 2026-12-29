@@ -9,6 +9,13 @@ Chrome MV3 extension for WhatsApp Web, Telegram Web and YouTube (video comments 
 - Processing updates the panel, not the site. Insert only on explicit user action. **Never send a message or submit a comment.** Preserve the draft on errors.
 - Bump `version` in `src/manifest.json` for every extension change. The panel reads this version, not `package.json`. Update `README.md` for user-visible changes and this file for new constraints or architectural decisions.
 
+## Git workflow for version bumps
+
+- Whenever you bump `src/manifest.json`, run the applicable checks below. Once they pass, immediately commit only the changes for that version and push the current branch to GitHub (`origin`) without waiting for a separate request.
+- Write the commit message in Russian. Include the new version and a short summary in the subject. In the body, describe what changed, why, how it affects users, and what was tested.
+- Verify the push and report the commit hash and branch. If checks, commit or push fail, report the blocker. Never force-push.
+- Documentation-only edits do not require a version bump or trigger automatic commit and push.
+
 ## Where to work
 
 `src/manifest.json` defines permissions, sites and the load order of classic content scripts. They share globals:
@@ -43,3 +50,4 @@ Use only `chrome.storage.local`. Preserve existing data and key formats:
 - Open `src/test/insert.html` in Chromium for asynchronous paste, paragraph and undo checks. Expect `PASS`.
 - In the owner's Chrome: reload the extension at `chrome://extensions`, refresh the site tab/PWA, verify the panel version. Report checks not run.
 - Test affected paths: key check, templates/reset, empty draft, translation, request preview, errors retaining drafts, history save/clear. For DOM changes verify chat switching, private and group chats, dark mode, YouTube replies, multiline insertion without sending and Ctrl+Z.
+
